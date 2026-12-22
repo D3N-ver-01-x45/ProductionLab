@@ -17,13 +17,10 @@ data class Product(
     val photo: String?,
     val seasonal: Boolean,
     val hidden: Boolean,
-    val areaId: Long?,
     val crateSize: Int?,
     val crateSizes: List<Int>,
     val piecesPerScreen: Int?,
 )
-
-data class Area(val id: Long, val name: String)
 
 data class Store(val id: Long, val name: String, val areaId: Long?, val areaName: String?)
 

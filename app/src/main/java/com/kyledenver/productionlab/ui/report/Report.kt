@@ -88,7 +88,7 @@ fun ReportScreen(state: ReportState, onCopy: () -> String, onBack: () -> Unit) =
                 Text("of ${day.total.grouped()} pcs", style = Type.Small, color = Colors.OnChocoSoft)
             }
         }
-        Text("${day.cratesLeft.plural("crate")} left", style = Type.Label, color = Color.White)
+        Text("${day.cratesLeft.plural("crate")} left, ${day.cratesUsed.grouped()} used", style = Type.Label, color = Color.White)
         if (day.withoutCrateSize > 0) {
             Text("${day.withoutCrateSize.plural("flavor")} not in crates left, no crate size yet", style = Type.Small, color = Colors.Sun)
         }

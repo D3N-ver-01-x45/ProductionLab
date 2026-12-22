@@ -18,13 +18,13 @@ import com.kyledenver.productionlab.data.ProductionRepository
 import com.kyledenver.productionlab.data.SettingsRepository
 import com.kyledenver.productionlab.domain.Station
 import com.kyledenver.productionlab.domain.StationDay
+import com.kyledenver.productionlab.ui.components.BackTitle
 import com.kyledenver.productionlab.ui.components.CardShape
+import com.kyledenver.productionlab.ui.components.ChocoCard
 import com.kyledenver.productionlab.ui.components.GlassCard
 import com.kyledenver.productionlab.ui.components.HeroShape
 import com.kyledenver.productionlab.ui.components.Page
-import com.kyledenver.productionlab.ui.components.ChocoCard
 import com.kyledenver.productionlab.ui.components.ProductPhoto
-import com.kyledenver.productionlab.ui.components.Title
 import com.kyledenver.productionlab.ui.theme.Colors
 import com.kyledenver.productionlab.ui.theme.Type
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -35,7 +35,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-data class StationsState(val stations: List<StationDay>, val current: Station?)
+data class StationsState(val stations: List<StationDay>, val current: Station)
 
 @HiltViewModel
 class StationsViewModel @Inject constructor(production: ProductionRepository, private val settings: SettingsRepository) : ViewModel() {
@@ -47,10 +47,10 @@ class StationsViewModel @Inject constructor(production: ProductionRepository, pr
 }
 
 @Composable
-fun StationsScreen(state: StationsState, onChoose: (Station) -> Unit) = Page(bottom = 24.dp) {
-    Title("Your", "station")
+fun StationsScreen(state: StationsState, onBack: () -> Unit, onChoose: (Station) -> Unit) = Page {
+    BackTitle("Change", "station", onBack)
     state.stations.forEach { day ->
-        val on = day.station == (state.current ?: Station.COATING)
+        val on = day.station == state.current
         val ink = if (on) Color.White else Colors.Ink
         val soft = if (on) Colors.OnChocoSoft else Colors.InkSoft
         val click = Modifier.clip(if (on) HeroShape else CardShape).clickable(role = Role.Button) { onChoose(day.station) }

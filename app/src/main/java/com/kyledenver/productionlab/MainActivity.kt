@@ -10,7 +10,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -18,10 +17,7 @@ import androidx.lifecycle.viewModelScope
 import com.kyledenver.productionlab.data.AppSettings
 import com.kyledenver.productionlab.data.SettingsRepository
 import com.kyledenver.productionlab.data.ShiftRepository
-import com.kyledenver.productionlab.data.Workday
-import com.kyledenver.productionlab.domain.Shift
 import com.kyledenver.productionlab.navigation.MainNavigation
-import com.kyledenver.productionlab.ui.at
 import com.kyledenver.productionlab.ui.lock.AppLock
 import com.kyledenver.productionlab.ui.lock.LockScreen
 import com.kyledenver.productionlab.ui.lock.PhoneLock
@@ -36,28 +32,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-data class StartState(val settings: AppSettings, val askTimeIn: Boolean)
+data class StartState(val settings: AppSettings, val timedInAt: Long?)
 
 @HiltViewModel
-class MainViewModel @Inject constructor(
-    val settings: SettingsRepository, val lock: AppLock,
-    private val shifts: ShiftRepository, private val workday: Workday, private val saved: SavedStateHandle,
-) : ViewModel() {
-    val start: StateFlow<StartState?> = combine(settings.settings, shifts.shifts, workday.day) { settings, all, day ->
-        StartState(settings, all.noneOn(day))
+class MainViewModel @Inject constructor(val settings: SettingsRepository, val lock: AppLock, shifts: ShiftRepository) : ViewModel() {
+    val start: StateFlow<StartState?> = combine(settings.settings, shifts.shifts) { settings, all ->
+        StartState(settings, all.firstOrNull { it.timeOut == null }?.timeIn)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-
-    /** Android can keep the app open overnight, so coming back on a new day asks for time in again, once. */
-    suspend fun askOnNewDay(): Boolean {
-        val day = workday.day.first()
-        if (saved.get<Long>(ASKED_DAY) == day) return false
-        saved[ASKED_DAY] = day
-        return shifts.shifts.first().noneOn(day)
-    }
-
-    private fun List<Shift>.noneOn(day: Long) = none { it.timeOut == null || it.timeIn.at().toLocalDate().toEpochDay() == day }
-
-    private companion object { const val ASKED_DAY = "askedDay" }
 }
 
 // FragmentActivity because the phone's unlock prompt needs one.
@@ -95,7 +76,7 @@ class MainActivity : FragmentActivity() {
                         )
                     } else {
                         screens.SaveableStateProvider("main") {
-                            MainNavigation(state.askTimeIn, state.settings.station != null, model::askOnNewDay, ::switchLock)
+                            MainNavigation(state.timedInAt, state.settings.storeNotes, ::switchLock)
                         }
                     }
                 }

@@ -17,7 +17,7 @@ class ReportTextTest {
 
     private fun row(id: Long, name: String, forecast: Int, crates: Int, crateSize: Int?): ProductDay {
         val entries = List(crates) { CountEntry(id * 100 + it, crateSize!!, isCrate = true) }
-        val product = Product(id, Station.COATING, name, null, false, false, null, crateSize, listOfNotNull(crateSize), null)
+        val product = Product(id, Station.COATING, name, null, false, false, crateSize, listOfNotNull(crateSize), null)
         return ProductDay(product, CountingRules.progress(forecast, entries, crateSize), CountingRules.lastUndoable(entries))
     }
 

@@ -3,7 +3,7 @@
 Counts donuts and crates for a production station, offline, on one phone. Coating first.
 
 - Kotlin, Jetpack Compose, Room, Hilt, Navigation 3, DataStore. One module, one activity.
-- `domain/` counting rules, work hours and forecasting in plain Kotlin. Start here to understand the app.
+- `domain/` counting rules and work hours in plain Kotlin. Start here to understand the app.
 - `data/` Room database, settings, photos and the backup file.
 - `ui/` one folder per screen, `navigation/` how they connect.
 
@@ -25,5 +25,6 @@ uninstalled first, which deletes its data unless there is a backup file.
 - Undo adds a reversing entry. Counts are never edited or deleted.
 - Each station counts separately. Stations are never added together.
 - While timed in, the workday stays on the day the shift started, for up to 18 hours.
+- The forecast is one total per flavor. Store notes are off by default and nothing is calculated from them.
 - Products and stores are hidden, not deleted, so past days keep their numbers.
 - When the database changes, raise the version in `AppDatabase` and add a Room migration.

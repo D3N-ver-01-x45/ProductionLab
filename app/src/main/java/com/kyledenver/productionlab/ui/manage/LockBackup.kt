@@ -8,7 +8,6 @@ import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -97,7 +96,7 @@ class LockBackupViewModel @Inject constructor(
 fun LockBackupScreen(
     state: LockBackupState, now: Long, onBack: () -> Unit, onLock: (Boolean) -> Unit, onRelock: (Int) -> Unit,
     onSave: (Uri) -> Unit, onRestore: (Uri) -> Unit,
-) = Page(bottom = 24.dp) {
+) = Page {
     var restoreFrom by rememberSaveable { mutableStateOf<Uri?>(null) }
     val create = rememberLauncherForActivityResult(CreateDocument("application/json")) { it?.let(onSave) }
     val open = rememberLauncherForActivityResult(OpenDocument()) { restoreFrom = it }

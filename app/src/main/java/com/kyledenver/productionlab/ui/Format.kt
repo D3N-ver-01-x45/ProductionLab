@@ -3,6 +3,7 @@ package com.kyledenver.productionlab.ui
 import com.kyledenver.productionlab.domain.StationDay
 import com.kyledenver.productionlab.domain.WorkHours
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -16,6 +17,7 @@ fun Int.grouped(): String = String.format(Locale.US, "%,d", this)
 fun Long.at(zone: ZoneId = ZoneId.systemDefault()) = Instant.ofEpochMilli(this).atZone(zone)
 fun Long.asTime(): String = time.format(at())
 fun Long.asDate(): String = date.format(at())
+fun LocalDate.asDate(): String = date.format(this)
 fun Long.asMonth(): String = month.format(at())
 fun Long.minuteOfDay(): Int = at().let { it.hour * 60 + it.minute }
 fun Int.asClock(): String = time.format(LocalTime.of(this / 60 % 24, this % 60))

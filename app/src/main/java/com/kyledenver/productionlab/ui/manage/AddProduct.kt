@@ -56,7 +56,7 @@ import kotlinx.coroutines.launch
 class AddProductViewModel @Inject constructor(
     private val catalog: CatalogRepository, private val photos: PhotoStore, settings: SettingsRepository,
 ) : ViewModel() {
-    val station: StateFlow<Station?> = settings.settings.map { it.station ?: Station.COATING }
+    val station: StateFlow<Station?> = settings.settings.map { it.station }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun save(form: ProductForm, then: () -> Unit) = viewModelScope.launch {
@@ -64,7 +64,6 @@ class AddProductViewModel @Inject constructor(
             NewProduct(
                 name = form.name, stations = form.stations, photo = form.photo?.let { photos.import(it) },
                 seasonal = form.seasonal, crateSize = form.crateSize,
-                areaId = form.area.trim().ifEmpty { null }?.let { catalog.findOrAddArea(it) },
             ),
         )
         then()
@@ -72,18 +71,17 @@ class AddProductViewModel @Inject constructor(
 }
 
 data class ProductForm(
-    val name: String, val stations: Set<Station>, val photo: Uri?, val seasonal: Boolean, val crateSize: Int?, val area: String,
+    val name: String, val stations: Set<Station>, val photo: Uri?, val seasonal: Boolean, val crateSize: Int?,
 )
 
 @Composable
-fun AddProductScreen(station: Station, onBack: () -> Unit, onSave: (ProductForm) -> Unit) = Page(bottom = 24.dp) {
+fun AddProductScreen(station: Station, onBack: () -> Unit, onSave: (ProductForm) -> Unit) = Page {
     var name by rememberSaveable { mutableStateOf("") }
     var stations by rememberSaveable { mutableStateOf(listOf(station)) }
     var photo by rememberSaveable { mutableStateOf<Uri?>(null) }
     var more by rememberSaveable { mutableStateOf(false) }
     var seasonal by rememberSaveable { mutableStateOf(false) }
     var size by rememberSaveable { mutableStateOf("") }
-    var area by rememberSaveable { mutableStateOf("") }
     var saving by rememberSaveable { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(PickVisualMedia()) { if (it != null) photo = it }
 
@@ -116,21 +114,19 @@ fun AddProductScreen(station: Station, onBack: () -> Unit, onSave: (ProductForm)
         Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { more = !more }, verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("More options", style = Type.Heading)
-                Text("Season, crate size, area", style = Type.Small, color = Colors.InkSoft)
+                Text("Season, crate size", style = Type.Small, color = Colors.InkSoft)
             }
             AppIcon(R.drawable.ic_down, if (more) "Close" else "Open")
         }
         if (more) {
             Segments(listOf(false, true), seasonal, { if (it) "Seasonal" else "Regular" }) { seasonal = it }
-            if (seasonal) Text("Hide it when the season ends, under Presets. Past days keep their numbers.", style = Type.Small, color = Colors.InkSoft)
+            if (seasonal) Text("Hide it when the season ends, under Products and crates. Past days keep their numbers.", style = Type.Small, color = Colors.InkSoft)
             Text("Pieces per crate", style = Type.Small, color = Colors.InkSoft)
             InputField(size, { size = it }, Modifier.fillMaxWidth(), "Set later", description = "Pieces per crate", number = true)
-            Text("Only for area", style = Type.Small, color = Colors.InkSoft)
-            InputField(area, { area = it }, Modifier.fillMaxWidth(), "All areas", description = "Only for area")
         }
     }
     PrimaryButton("Save product", Modifier.fillMaxWidth(), enabled = name.isNotBlank() && stations.isNotEmpty() && !saving) {
         saving = true
-        onSave(ProductForm(name, stations.toSet(), photo, seasonal, size.toIntOrNull()?.takeIf { it > 0 }, area))
+        onSave(ProductForm(name, stations.toSet(), photo, seasonal, size.toIntOrNull()?.takeIf { it > 0 }))
     }
 }

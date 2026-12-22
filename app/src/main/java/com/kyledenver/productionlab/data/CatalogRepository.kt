@@ -6,7 +6,6 @@ import com.kyledenver.productionlab.data.db.CrateSizeEntity
 import com.kyledenver.productionlab.data.db.PresetEntity
 import com.kyledenver.productionlab.data.db.ProductEntity
 import com.kyledenver.productionlab.data.db.StoreEntity
-import com.kyledenver.productionlab.domain.Area
 import com.kyledenver.productionlab.domain.Product
 import com.kyledenver.productionlab.domain.Station
 import com.kyledenver.productionlab.domain.Store
@@ -28,7 +27,6 @@ data class NewProduct(
     val photo: String?,
     val seasonal: Boolean,
     val crateSize: Int?,
-    val areaId: Long?,
 )
 
 @Singleton
@@ -38,8 +36,6 @@ class CatalogRepository @Inject constructor(private val dao: CatalogDao) {
         val byProduct = sizes.groupBy({ it.productId }, { it.pieces })
         products.map { it.toDomain(byProduct[it.id].orEmpty()) }
     }
-
-    val areas: Flow<List<Area>> = dao.areas().map { rows -> rows.map { Area(it.id, it.name) } }
 
     val stores: Flow<List<Store>> = combine(dao.stores(), dao.areas()) { stores, areas ->
         val names = areas.associate { it.id to it.name }
@@ -56,7 +52,6 @@ class CatalogRepository @Inject constructor(private val dao: CatalogDao) {
                     name = new.name.trim(),
                     photo = new.photo,
                     seasonal = new.seasonal,
-                    areaId = new.areaId,
                     crateSize = new.crateSize,
                 ),
             )
@@ -90,7 +85,7 @@ class CatalogRepository @Inject constructor(private val dao: CatalogDao) {
     suspend fun removeStore(store: Store) =
         dao.updateStore(StoreEntity(store.id, store.name, store.areaId, hidden = true))
 
-    suspend fun findOrAddArea(name: String): Long =
+    private suspend fun findOrAddArea(name: String): Long =
         dao.areaNamed(name.trim())?.id ?: dao.insertArea(AreaEntity(name = name.trim()))
 
     suspend fun savePreset(station: Station, name: String) {
@@ -122,6 +117,6 @@ class CatalogRepository @Inject constructor(private val dao: CatalogDao) {
 
     private fun ProductEntity.toDomain(sizes: List<Int>) = Product(
         id = id, station = station, name = name, photo = photo, seasonal = seasonal, hidden = hidden,
-        areaId = areaId, crateSize = crateSize, crateSizes = sizes, piecesPerScreen = piecesPerScreen,
+        crateSize = crateSize, crateSizes = sizes, piecesPerScreen = piecesPerScreen,
     )
 }

@@ -4,6 +4,7 @@ import com.kyledenver.productionlab.data.db.CountEntryEntity
 import com.kyledenver.productionlab.data.db.ForecastEntity
 import com.kyledenver.productionlab.data.db.PartialEntity
 import com.kyledenver.productionlab.data.db.ProductionDao
+import com.kyledenver.productionlab.data.db.StoreNoteEntity
 import com.kyledenver.productionlab.domain.CountEntry
 import com.kyledenver.productionlab.domain.CountingRules
 import com.kyledenver.productionlab.domain.Partial
@@ -17,7 +18,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
@@ -56,10 +56,10 @@ class ProductionRepository @Inject constructor(
         }
     }
 
-    /** The chosen station today. Emits nothing until a station has been chosen. */
+    /** The chosen station today. */
     val stationDay: Flow<StationDay> = combine(allStations, settings.settings) { all, settings ->
-        all.firstOrNull { it.station == settings.station }
-    }.filterNotNull()
+        all.first { it.station == settings.station }
+    }
 
     val partials: Flow<List<Partial>> = stationDay
         .map { it.day to it.station }.distinctUntilChanged()
@@ -69,6 +69,14 @@ class ProductionRepository @Inject constructor(
     suspend fun setForecast(day: Long, productId: Long, pieces: Int?) {
         if (pieces == null || pieces == 0) dao.clearForecast(day, productId)
         else dao.putForecast(ForecastEntity(day, productId, pieces))
+    }
+
+    fun storeNotes(day: Long): Flow<List<StoreNoteEntity>> = dao.storeNotes(day)
+
+    /** Documentation only: this never touches the totals. */
+    suspend fun setStoreNote(day: Long, productId: Long, storeId: Long, pieces: Int?) {
+        if (pieces == null || pieces == 0) dao.clearStoreNote(day, productId, storeId)
+        else dao.putStoreNote(StoreNoteEntity(day, productId, storeId, pieces))
     }
 
     suspend fun addCrate(day: Long, productId: Long, crateSize: Int) = add(day, productId, crateSize, isCrate = true)

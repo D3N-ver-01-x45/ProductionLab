@@ -3,7 +3,6 @@ package com.kyledenver.productionlab.data
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kyledenver.productionlab.R
 import com.kyledenver.productionlab.TestApp
-import com.kyledenver.productionlab.data.db.StoreNoteEntity
 import com.kyledenver.productionlab.domain.Station
 import com.kyledenver.productionlab.domain.StationDay
 import java.io.ByteArrayInputStream
@@ -62,7 +61,8 @@ class RepositoriesTest {
         val product = id("Choco Glaze")
         app.production.setForecast(today().day, product, 500)
         app.catalog.saveStore(null, "Store 1", "")
-        app.db.backup().putStoreNotes(listOf(StoreNoteEntity(today().day, product, app.catalog.stores.first().single().id, 9_999)))
+        app.production.setStoreNote(today().day, product, app.catalog.stores.first().single().id, 9_999)
+        assertEquals(9_999, app.production.storeNotes(today().day).first().single().pieces)
         assertEquals(500, today().total)
     }
 
@@ -176,7 +176,7 @@ class RepositoriesTest {
     }
 
     @Test fun `product added to two stations is counted separately`() = runBlocking {
-        app.catalog.addProduct(NewProduct("Christmas special", setOf(Station.COATING, Station.TOPPINGS), null, true, 48, null))
+        app.catalog.addProduct(NewProduct("Christmas special", setOf(Station.COATING, Station.TOPPINGS), null, true, 48))
         val added = app.catalog.products.first().filter { it.name == "Christmas special" }
         assertEquals(2, added.size)
         assertEquals(listOf(48), added.first().crateSizes)
@@ -190,7 +190,7 @@ class RepositoriesTest {
         atCoating()
         val product = id("Choco Glaze")
         app.photos.write("mine.jpg", byteArrayOf(1, 2, 3))
-        app.catalog.addProduct(NewProduct("Mine", setOf(Station.COATING), "file:mine.jpg", false, null, null))
+        app.catalog.addProduct(NewProduct("Mine", setOf(Station.COATING), "file:mine.jpg", false, null))
         app.production.setForecast(today().day, product, 500)
         app.production.addLoose(today().day, product, 120)
         app.production.undo(today().day, setOf(product))

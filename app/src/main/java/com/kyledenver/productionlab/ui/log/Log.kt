@@ -37,6 +37,7 @@ import com.kyledenver.productionlab.ui.components.AppIcon
 import com.kyledenver.productionlab.ui.components.BackTitle
 import com.kyledenver.productionlab.ui.components.BigButton
 import com.kyledenver.productionlab.ui.components.Chip
+import com.kyledenver.productionlab.ui.components.ChocoCard
 import com.kyledenver.productionlab.ui.components.ConfirmDialog
 import com.kyledenver.productionlab.ui.components.EmptyNote
 import com.kyledenver.productionlab.ui.components.GlassCard
@@ -46,12 +47,10 @@ import com.kyledenver.productionlab.ui.components.Line
 import com.kyledenver.productionlab.ui.components.NumberDialog
 import com.kyledenver.productionlab.ui.components.Page
 import com.kyledenver.productionlab.ui.components.Pill
-import com.kyledenver.productionlab.ui.components.ChocoCard
 import com.kyledenver.productionlab.ui.components.PrimaryButton
 import com.kyledenver.productionlab.ui.components.RollingNumber
 import com.kyledenver.productionlab.ui.components.TapField
 import com.kyledenver.productionlab.ui.components.TimeDialog
-import com.kyledenver.productionlab.ui.components.Title
 import com.kyledenver.productionlab.ui.minuteOfDay
 import com.kyledenver.productionlab.ui.plural
 import com.kyledenver.productionlab.ui.theme.Colors
@@ -66,7 +65,6 @@ import kotlinx.coroutines.launch
 
 data class LogState(val shifts: List<Shift>, val now: Long, val settings: AppSettings) {
     val open: Shift? get() = shifts.firstOrNull { it.timeOut == null }
-    val lastDone: Shift? get() = shifts.firstOrNull { it.timeOut != null }
 }
 
 @HiltViewModel
@@ -118,22 +116,6 @@ fun TimeInCard(now: Long, onTimeIn: (Long?) -> Unit) {
 }
 
 /** Offered once when the app opens on a day without a time in. */
-@Composable
-fun StartShiftScreen(state: LogState, onTimeIn: (Long?) -> Unit, onNotNow: () -> Unit) = Page(bottom = 24.dp) {
-    Pill(state.now.asDate())
-    Title("Start your", "shift")
-    TimeInCard(state.now, onTimeIn)
-    LightButton("Not now", Modifier.fillMaxWidth(), onClick = onNotNow)
-    state.lastDone?.let { LastShift(it) }
-}
-
-@Composable
-private fun LastShift(shift: Shift) = GlassCard {
-    Text("Last shift", style = Type.Heading)
-    InfoRow(shift.timeIn.asDate(), shift.worked?.workedMinutes?.asHours().orEmpty())
-    Text(shift.span() + overtimeNote(shift), style = Type.Small, color = Colors.InkSoft)
-}
-
 private fun Shift.span() = "${timeIn.asTime()} to ${timeOut?.asTime() ?: "now"}"
 
 private fun overtimeNote(shift: Shift) = if (shift.overtimeMinutes > 0) ", OT ${shift.overtimeMinutes.asHours()}" else ""
@@ -142,7 +124,7 @@ private fun overtimeNote(shift: Shift) = if (shift.overtimeMinutes > 0) ", OT ${
 fun DailyLogScreen(
     state: LogState, onBack: () -> Unit, onTimeIn: (Long?) -> Unit, onTimeOut: () -> Unit, onLog: () -> Unit,
     onNormal: (Int) -> Unit, onRest: (Int) -> Unit,
-) = Page(bottom = 24.dp) {
+) = Page {
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     val open = state.open
     if (open == null) {
@@ -175,7 +157,7 @@ fun DailyLogScreen(
 }
 
 @Composable
-fun ShiftScreen(shift: Shift, onBack: () -> Unit, onSave: (Shift) -> Unit, onDelete: () -> Unit) = Page(bottom = 24.dp) {
+fun ShiftScreen(shift: Shift, onBack: () -> Unit, onSave: (Shift) -> Unit, onDelete: () -> Unit) = Page {
     var timeIn by rememberSaveable { mutableStateOf(shift.timeIn) }
     var timeOut by rememberSaveable { mutableStateOf(shift.timeOut) }
     var rest by rememberSaveable { mutableStateOf(shift.breakMinutes) }
@@ -225,7 +207,7 @@ fun ShiftScreen(shift: Shift, onBack: () -> Unit, onSave: (Shift) -> Unit, onDel
 }
 
 @Composable
-fun MonthLogScreen(state: LogState, onBack: () -> Unit, onShift: (Long) -> Unit) = Page(bottom = 24.dp) {
+fun MonthLogScreen(state: LogState, onBack: () -> Unit, onShift: (Long) -> Unit) = Page {
     BackTitle("My daily", "log", onBack)
     if (state.shifts.isEmpty()) EmptyNote("Nothing here yet", "Your days appear here after your first time in.")
     state.shifts.groupBy { it.timeIn.asMonth() }.forEach { (month, shifts) ->

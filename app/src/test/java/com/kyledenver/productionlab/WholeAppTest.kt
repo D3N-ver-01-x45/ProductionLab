@@ -66,10 +66,6 @@ class WholeAppTest {
     @Test fun `first morning at coating`() {
         waitFor("Your phone has no lock yet"); picture("01-lock")
         tap("Continue without a lock")
-        waitFor("Time in"); picture("02-time-in")
-        tap("Time in")
-        waitFor("Coating"); picture("03-stations")
-        tap("Coating")
         waitFor("Coating total")
         type("Choco Glaze, pieces", "2600")
         type("Smidgets Choco Butternut, pieces", "5200")
@@ -102,6 +98,7 @@ class WholeAppTest {
 
         tap("Report"); waitFor("Paste it in Messenger or a text message"); picture("12-report")
         rule.onNodeWithText("1,800 of 5,200 pcs").assertExists()
+        rule.onNodeWithText("116 crates left, 6 used").assertExists()
         scrollTap("Copy for the manager"); waitFor("Copied"); picture("13-report-copied")
         rule.runOnUiThread {
             val copied = rule.activity.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text
@@ -112,29 +109,47 @@ class WholeAppTest {
         waitFor("+300, 1 crate")
 
         menu("Today's totals"); waitFor("Coating total"); tap("Set the day"); waitFor("+300, 1 crate")
-        menu("Crate sizes"); waitFor("Still needed"); picture("11-crates")
+        menu("Products and crates"); waitFor("Saved setups"); picture("11-products")
         rule.onNodeWithContentDescription("Back").performClick()
 
-        rule.onNodeWithContentDescription("Menu").performScrollTo().performClick(); waitFor("Daily log"); picture("15-menu")
-        tap("Daily log"); waitFor("Time out"); picture("16-at-work")
+        rule.onNodeWithContentDescription("Menu").performClick(); waitFor("Not timed in"); picture("15-menu")
+        tap("Daily log"); waitFor("Not timed in yet"); picture("16-time-in")
+        tap("Time in"); waitFor("Time out"); picture("17-at-work")
         tap("Time out"); waitFor("Save this day"); picture("17-shift")
         scrollTap("Save this day")
         scrollTap("See my log"); waitFor("Overtime"); picture("18-log")
         rule.onNodeWithContentDescription("Back").performClick(); rule.onNodeWithContentDescription("Back").performClick()
 
-        menu("Add a product"); type("Product name", "Christmas special")
+        menu("Products and crates"); scrollTap("Add a product"); type("Product name", "Christmas special")
         tap("More options"); tap("Seasonal"); picture("19-add-product")
         scrollTap("Save product")
-        waitFor("+300, 1 crate"); menu("Presets and products")
-        waitFor("Christmas special"); picture("20-presets")
-        type("Preset name", "December"); tap("Save"); waitFor("Use")
-        scrollTap("Hide"); waitFor("Show")
+        waitFor("Christmas special")
+        type("Setup name", "December"); scrollTap("Save"); waitFor("Use")
+        scrollTap("Christmas special"); waitFor("Hide this product"); picture("20-product"); scrollTap("Hide this product")
+        waitFor("Hidden products")
         rule.onNodeWithContentDescription("Back").performScrollTo().performClick()
+
         menu("Lock and backup"); waitFor("Backup file"); picture("21-lock-backup")
+        rule.onNodeWithContentDescription("Back").performScrollTo().performClick()
+        menu("Change station"); waitFor("Baking"); picture("22-stations")
+    }
+
+    @Test fun `store notes stay off until asked for, and never change the total`() {
+        tap("Continue without a lock")
+        waitFor("Coating total"); type("Choco Glaze, pieces", "2600"); tap("Set the day"); waitFor("of 2,600 pcs")
+        rule.onNodeWithContentDescription("Menu").performClick(); waitFor("Off"); tap("Store notes")
+        waitFor("Keep store notes"); picture("23-store-notes-off")
+        rule.onAllNodesWithText("Add a store").assertCountEquals(0)
+        button("Keep store notes"); tap("Add a store"); type("Store name", "Store 1"); tap("Save")
+        tap("Store 1"); waitFor("Rename or remove store"); type("Choco Glaze, note", "900"); scrollTap("Done")
+        waitFor("1 flavor, 900 pcs"); picture("24-store-notes-on")
+        button("Day before"); waitFor("No numbers"); button("Day after"); waitFor("1 flavor, 900 pcs")
+        rule.onNodeWithContentDescription("Back").performScrollTo().performClick()
+        waitFor("of 2,600 pcs")
     }
 
     @Test fun `app keeps its place and numbers when the phone rotates or restarts it`() {
-        tap("Continue without a lock"); tap("Not now"); tap("Coating")
+        tap("Continue without a lock");
         waitFor("Coating total"); type("Choco Glaze, pieces", "2600"); tap("Set the day")
         tap("Loose"); type("How many pieces", "80"); tap("Add"); waitFor("+80, loose")
         rule.activityRule.scenario.recreate()
@@ -142,7 +157,7 @@ class WholeAppTest {
     }
 
     @Test fun `going back without totals does not trap you on Set the day`() {
-        tap("Continue without a lock"); tap("Not now"); tap("Coating")
+        tap("Continue without a lock");
         waitFor("Coating total")
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         waitFor("The day is not set yet"); picture("04-not-set")
@@ -150,13 +165,13 @@ class WholeAppTest {
     }
 
     @Test fun `leaving for a moment keeps the app open, 15 minutes away locks it, and the place is kept`() {
-        tap("Continue without a lock"); tap("Not now"); tap("Coating")
+        tap("Continue without a lock");
         waitFor("Coating total"); type("Choco Glaze, pieces", "2600"); tap("Set the day")
-        menu("Crate sizes"); waitFor("Still needed")
-        leaveFor(minutes = 14); waitFor("Still needed")
+        menu("Products and crates"); waitFor("Saved setups")
+        leaveFor(minutes = 14); waitFor("Saved setups")
         leaveFor(minutes = 15); waitFor("Your phone has no lock yet")
-        rule.onAllNodesWithText("Still needed").assertCountEquals(0)
-        tap("Continue without a lock"); waitFor("Still needed")
+        rule.onAllNodesWithText("Saved setups").assertCountEquals(0)
+        tap("Continue without a lock"); waitFor("Saved setups")
     }
 
     private fun leaveFor(minutes: Long) {

@@ -41,6 +41,11 @@ interface ProductionDao {
     @Query("DELETE FROM forecast WHERE day = :day AND productId = :productId")
     suspend fun clearForecast(day: Long, productId: Long)
 
+    @Query("SELECT * FROM store_note WHERE day = :day") fun storeNotes(day: Long): Flow<List<StoreNoteEntity>>
+    @Upsert suspend fun putStoreNote(row: StoreNoteEntity)
+    @Query("DELETE FROM store_note WHERE day = :day AND productId = :productId AND storeId = :storeId")
+    suspend fun clearStoreNote(day: Long, productId: Long, storeId: Long)
+
     @Query("SELECT * FROM count_entry WHERE day = :day ORDER BY id") fun entries(day: Long): Flow<List<CountEntryEntity>>
     @Query("SELECT * FROM count_entry WHERE day = :day AND productId IN (:products) ORDER BY id")
     suspend fun entriesOf(day: Long, products: Set<Long>): List<CountEntryEntity>
