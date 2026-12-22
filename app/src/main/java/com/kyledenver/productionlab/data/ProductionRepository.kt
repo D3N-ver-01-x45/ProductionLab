@@ -102,6 +102,11 @@ class ProductionRepository @Inject constructor(
         )
     }
 
+    /** Starts [day] over for its station only. Store notes, the daily log, other stations and other days stay. */
+    suspend fun clearDay(day: StationDay) = counting.withLock {
+        dao.clearDay(day.day, day.station, day.products.mapTo(HashSet()) { it.product.id })
+    }
+
     suspend fun savePartial(day: StationDay, summary: String) = dao.insertPartial(
         PartialEntity(
             day = day.day, station = day.station, savedAt = clock.millis(),

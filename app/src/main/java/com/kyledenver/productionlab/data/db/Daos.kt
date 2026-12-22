@@ -54,6 +54,19 @@ interface ProductionDao {
     @Query("SELECT * FROM partial WHERE day = :day AND station = :station ORDER BY savedAt DESC")
     fun partials(day: Long, station: Station): Flow<List<PartialEntity>>
     @Insert suspend fun insertPartial(partial: PartialEntity)
+
+    @Query("DELETE FROM forecast WHERE day = :day AND productId IN (:products)")
+    suspend fun deleteForecast(day: Long, products: Set<Long>)
+    @Query("DELETE FROM count_entry WHERE day = :day AND productId IN (:products)")
+    suspend fun deleteEntries(day: Long, products: Set<Long>)
+    @Query("DELETE FROM partial WHERE day = :day AND station = :station")
+    suspend fun deletePartials(day: Long, station: Station)
+
+    /** All or nothing, so a day is never left half cleared. */
+    @Transaction
+    suspend fun clearDay(day: Long, station: Station, products: Set<Long>) {
+        deleteEntries(day, products); deleteForecast(day, products); deletePartials(day, station)
+    }
 }
 
 @Dao

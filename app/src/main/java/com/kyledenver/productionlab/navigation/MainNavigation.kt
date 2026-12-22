@@ -29,6 +29,8 @@ import com.kyledenver.productionlab.ui.asTime
 import com.kyledenver.productionlab.ui.components.Backdrop
 import com.kyledenver.productionlab.ui.components.MenuItem
 import com.kyledenver.productionlab.ui.components.MenuSheet
+import com.kyledenver.productionlab.ui.count.ClearDayDialog
+import com.kyledenver.productionlab.ui.count.ClearDayViewModel
 import com.kyledenver.productionlab.ui.count.CountActions
 import com.kyledenver.productionlab.ui.count.CountScreen
 import com.kyledenver.productionlab.ui.count.CountViewModel
@@ -75,6 +77,7 @@ private fun NavBackStack<NavKey>.open(key: NavKey) { if (lastOrNull() != key) ad
 fun MainNavigation(timedInAt: Long?, storeNotes: Boolean, onLockSwitch: (Boolean, () -> Unit) -> Unit) {
     val stack = rememberNavBackStack(Count)
     var menu by rememberSaveable { mutableStateOf(false) }
+    var clearing by rememberSaveable { mutableStateOf(false) }
     var setDayOpened by rememberSaveable { mutableStateOf("") }
     val openMenu = { menu = true }
     val current = stack.lastOrNull()
@@ -172,6 +175,7 @@ fun MainNavigation(timedInAt: Long?, storeNotes: Boolean, onLockSwitch: (Boolean
         MenuSheet(
             listOf(
                 MenuItem(R.drawable.ic_forecast, "Today's totals", "Change the numbers from the sheet") { stack.open(SetDay) },
+                MenuItem(R.drawable.ic_clear, "Clear this day", "Start today over") { clearing = true },
                 MenuItem(R.drawable.ic_clock, "Daily log", timedInAt?.let { "At work since ${it.asTime()}" } ?: "Not timed in") { stack.open(DailyLog) },
                 MenuItem(R.drawable.ic_crates, "Products and crates", "Add, hide, pieces per crate") { stack.open(Products) },
                 MenuItem(R.drawable.ic_lock, "Lock and backup", "Phone lock, backup file") { stack.open(LockBackup) },
@@ -179,6 +183,11 @@ fun MainNavigation(timedInAt: Long?, storeNotes: Boolean, onLockSwitch: (Boolean
                 MenuItem(R.drawable.ic_partial, "Store notes", if (storeNotes) "On, for documentation only" else "Off") { stack.open(StoreNotes) },
             ),
         ) { menu = false }
+    }
+    if (clearing) {
+        val vm = hiltViewModel<ClearDayViewModel>()
+        val day by vm.day.collectAsStateWithLifecycle()
+        day?.let { d -> ClearDayDialog(d, { clearing = false }) { vm.clear(d) { stack.open(SetDay) } } }
     }
 }
 

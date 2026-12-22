@@ -148,6 +148,19 @@ class WholeAppTest {
         waitFor("of 2,600 pcs")
     }
 
+    @Test fun `clearing the day asks first, then starts over at Set the day`() {
+        tap("Continue without a lock")
+        waitFor("Coating total"); type("Choco Glaze, pieces", "2600"); tap("Set the day")
+        tap("Loose"); type("How many pieces", "80"); tap("Add"); waitFor("+80, loose")
+        rule.onNodeWithContentDescription("Menu").performClick(); waitFor("Start today over"); picture("25-menu-clear")
+        tap("Clear this day"); waitFor("Clear this day?"); picture("26-clear-day")
+        tap("Cancel"); waitFor("+80, loose")
+        menu("Clear this day"); tap("Clear")
+        waitFor("Coating total"); picture("27-cleared")
+        type("Choco Glaze, pieces", "100"); tap("Set the day")
+        waitFor("Nothing counted yet"); waitFor("of 100 pcs")
+    }
+
     @Test fun `app keeps its place and numbers when the phone rotates or restarts it`() {
         tap("Continue without a lock");
         waitFor("Coating total"); type("Choco Glaze, pieces", "2600"); tap("Set the day")

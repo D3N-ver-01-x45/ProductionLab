@@ -79,6 +79,35 @@ class RepositoriesTest {
         assertEquals(0, today().done)
     }
 
+    @Test fun `clearing the day empties this station today and nothing else`() = runBlocking {
+        atCoating()
+        val day = today().day
+        val glaze = id("Choco Glaze")
+        val brownies = id("Brownies")
+        app.production.setForecast(day, glaze, 500)
+        app.production.setForecast(day - 1, glaze, 400)
+        app.production.setForecast(day, brownies, 20)
+        repeat(3) { app.production.addCrate(day, glaze, 25) }
+        app.production.addCrate(day, brownies, 10)
+        app.production.undo(day, setOf(glaze))
+        app.production.savePartial(today(), "text")
+
+        app.production.clearDay(today())
+
+        assertEquals(0, today().total)
+        assertEquals(0, today().done)
+        assertNull(today().lastTapped)
+        assertEquals(0, app.production.partials.first().size)
+        assertEquals(9, today().products.size)
+        val baking = app.production.allStations.first().first { it.station == Station.BAKING }
+        assertEquals(20, baking.total)
+        assertEquals(10, baking.done)
+        assertEquals(400, app.db.backup().forecast().single { it.day == day - 1 }.pieces)
+        app.production.setForecast(day, glaze, 100)
+        app.production.addCrate(day, glaze, 25)
+        assertEquals(25, today().percent)
+    }
+
     @Test fun `count, mixed sizes and undo`() = runBlocking {
         atCoating()
         val day = today().day

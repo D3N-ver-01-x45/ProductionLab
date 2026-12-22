@@ -49,6 +49,7 @@ import com.kyledenver.productionlab.domain.StationDay
 import com.kyledenver.productionlab.ui.components.Chip
 import com.kyledenver.productionlab.ui.components.ChocoButton
 import com.kyledenver.productionlab.ui.components.ChocoCard
+import com.kyledenver.productionlab.ui.components.ConfirmDialog
 import com.kyledenver.productionlab.ui.components.EmptyNote
 import com.kyledenver.productionlab.ui.components.GlassCard
 import com.kyledenver.productionlab.ui.components.GoldButton
@@ -88,6 +89,22 @@ class CountViewModel @Inject constructor(
     fun removeSize(product: Long, size: Int) = viewModelScope.launch { catalog.removeCrateSize(product, size) }
     fun screenSize(product: Long, size: Int?) = viewModelScope.launch { catalog.setPiecesPerScreen(product, size) }
 }
+
+@HiltViewModel
+class ClearDayViewModel @Inject constructor(private val production: ProductionRepository) : ViewModel() {
+    val day: StateFlow<StationDay?> = production.stationDay.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun clear(day: StationDay, then: () -> Unit) = viewModelScope.launch { production.clearDay(day); then() }
+}
+
+/** Asked from the menu, because it cannot be undone. */
+@Composable
+fun ClearDayDialog(day: StationDay, onClose: () -> Unit, onClear: () -> Unit) = ConfirmDialog(
+    "Clear this day?",
+    "Today's ${day.station.title} totals, counts and copied reports are removed. This cannot be undone.\n\n" +
+        "Your products, crate sizes, daily log and other days stay.",
+    "Clear", onClose, onClear,
+)
 
 class CountActions(
     val crate: (ProductDay, Int) -> Unit = { _, _ -> },
