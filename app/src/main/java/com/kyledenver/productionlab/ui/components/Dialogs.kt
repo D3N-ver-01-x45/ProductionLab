@@ -36,8 +36,8 @@ import com.kyledenver.productionlab.ui.theme.Type
 fun Sheet(onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) = ModalBottomSheet(
     onDismissRequest = onClose,
     sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-    containerColor = Colors.Ground,
-    scrimColor = Colors.Pine.copy(alpha = .5f),
+    containerColor = Colors.Cream,
+    scrimColor = Colors.Choco.copy(alpha = .5f),
 ) {
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
@@ -79,7 +79,7 @@ fun TimeDialog(title: String, minuteOfDay: Int, onClose: () -> Unit, onPick: (In
         text = { TimePicker(state) },
         confirmButton = { TextButton({ onPick(state.hour * 60 + state.minute); onClose() }) { Text("Set") } },
         dismissButton = { TextButton(onClose) { Text("Cancel") } },
-        containerColor = Colors.Ground,
+        containerColor = Colors.Cream,
     )
 }
 
@@ -93,7 +93,7 @@ fun NumberDialog(title: String, unit: String, initial: Int?, min: Int = 1, onClo
         text = { InputField(text, { text = it }, Modifier.fillMaxWidth(), hint = unit, number = true) },
         confirmButton = { TextButton({ value?.let(onSave); onClose() }, enabled = value != null) { Text("Save") } },
         dismissButton = { TextButton(onClose) { Text("Cancel") } },
-        containerColor = Colors.Ground,
+        containerColor = Colors.Cream,
     )
 }
 
@@ -104,5 +104,5 @@ fun ConfirmDialog(title: String, detail: String, confirm: String, onClose: () ->
     text = { Text(detail, style = Type.Body, color = Colors.InkSoft) },
     confirmButton = { TextButton({ onConfirm(); onClose() }) { Text(confirm) } },
     dismissButton = { TextButton(onClose) { Text("Cancel") } },
-    containerColor = Colors.Ground,
+    containerColor = Colors.Cream,
 )

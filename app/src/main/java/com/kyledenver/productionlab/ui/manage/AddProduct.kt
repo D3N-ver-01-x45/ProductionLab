@@ -91,7 +91,7 @@ fun AddProductScreen(station: Station, onBack: () -> Unit, onSave: (ProductForm)
     Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         val shape = RoundedCornerShape(26.dp)
         Column(
-            Modifier.size(102.dp).clip(shape).background(Color.White).border(1.dp, Colors.MintDeep, shape)
+            Modifier.size(102.dp).clip(shape).background(Color.White).border(1.dp, Colors.Wood, shape)
                 .clickable(role = Role.Button) { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),

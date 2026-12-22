@@ -116,8 +116,8 @@ private fun Picker(products: List<ProductDay>, selected: ProductDay, onSelect: (
             val on = row == selected
             val shape = RoundedCornerShape(22.dp)
             Column(
-                Modifier.width(98.dp).height(140.dp).clip(shape).background(if (on) Colors.Pine else Color.White.copy(alpha = .9f))
-                    .border(1.dp, if (on) Colors.Pine else Color.White, shape)
+                Modifier.width(98.dp).height(140.dp).clip(shape).background(if (on) Colors.Choco else Color.White.copy(alpha = .9f))
+                    .border(1.dp, if (on) Colors.Choco else Color.White, shape)
                     .selectable(on, role = Role.Tab) { onSelect(row) }.padding(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -170,13 +170,13 @@ private fun ProductCounter(row: ProductDay, actions: CountActions) {
     }
     if (size != null) {
         var taps by remember { mutableIntStateOf(0) }
-        BigButton("+${size.grouped()}", "Tap for each finished crate", mint = false, onClick = {
+        BigButton("+${size.grouped()}", "Tap for each finished crate", gold = false, onClick = {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             taps++
             actions.crate(row, size)
         }) { CrateAnimation(taps) }
     } else {
-        BigButton("Set crate size", "How many pieces fit in one crate?", mint = false, onClick = { editingSizes = true }) { CrateAnimation(0) }
+        BigButton("Set crate size", "How many pieces fit in one crate?", gold = false, onClick = { editingSizes = true }) { CrateAnimation(0) }
     }
 
     val quick = buildList {

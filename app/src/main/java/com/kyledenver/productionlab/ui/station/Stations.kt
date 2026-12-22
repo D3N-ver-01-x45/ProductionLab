@@ -22,7 +22,7 @@ import com.kyledenver.productionlab.ui.components.CardShape
 import com.kyledenver.productionlab.ui.components.GlassCard
 import com.kyledenver.productionlab.ui.components.HeroShape
 import com.kyledenver.productionlab.ui.components.Page
-import com.kyledenver.productionlab.ui.components.PineCard
+import com.kyledenver.productionlab.ui.components.ChocoCard
 import com.kyledenver.productionlab.ui.components.ProductPhoto
 import com.kyledenver.productionlab.ui.components.Title
 import com.kyledenver.productionlab.ui.theme.Colors
@@ -52,7 +52,7 @@ fun StationsScreen(state: StationsState, onChoose: (Station) -> Unit) = Page(bot
     state.stations.forEach { day ->
         val on = day.station == (state.current ?: Station.COATING)
         val ink = if (on) Color.White else Colors.Ink
-        val soft = if (on) Colors.OnPineSoft else Colors.InkSoft
+        val soft = if (on) Colors.OnChocoSoft else Colors.InkSoft
         val click = Modifier.clip(if (on) HeroShape else CardShape).clickable(role = Role.Button) { onChoose(day.station) }
         val row = @Composable {
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -65,7 +65,7 @@ fun StationsScreen(state: StationsState, onChoose: (Station) -> Unit) = Page(bot
                 else Text("Not started", style = Type.Small, color = soft)
             }
         }
-        if (on) PineCard(click) { row() } else GlassCard(click) { row() }
+        if (on) ChocoCard(click) { row() } else GlassCard(click) { row() }
     }
     Text("Dispatching counts by store instead of by donut, so it comes in a later version.", style = Type.Small, color = Colors.InkSoft)
 }

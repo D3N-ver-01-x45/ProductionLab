@@ -49,7 +49,7 @@ import com.kyledenver.productionlab.ui.components.Line
 import com.kyledenver.productionlab.ui.components.MenuButton
 import com.kyledenver.productionlab.ui.components.Page
 import com.kyledenver.productionlab.ui.components.Pill
-import com.kyledenver.productionlab.ui.components.PineCard
+import com.kyledenver.productionlab.ui.components.ChocoCard
 import com.kyledenver.productionlab.ui.components.ProductRow
 import com.kyledenver.productionlab.ui.components.ProgressBar
 import com.kyledenver.productionlab.ui.components.RollingNumber
@@ -92,16 +92,16 @@ fun TodayScreen(state: TodayState, onMenu: () -> Unit, onForecast: () -> Unit, o
     }
     Title(greeting(state.now.minuteOfDay()), "Kyle")
 
-    PineCard {
+    ChocoCard {
         Text("Shift progress", style = Type.Heading, color = Color.White)
         Gauge(day.percent, Modifier.align(Alignment.CenterHorizontally))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Column {
-                Text("Done", style = Type.Small, color = Colors.OnPineSoft)
+                Text("Done", style = Type.Small, color = Colors.OnChocoSoft)
                 RollingNumber(day.done.grouped(), Type.NumberL, color = Color.White)
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text("Forecast", style = Type.Small, color = Colors.OnPineSoft)
+                Text("Forecast", style = Type.Small, color = Colors.OnChocoSoft)
                 RollingNumber(day.total.grouped(), Type.NumberL, color = Color.White)
             }
         }
@@ -109,7 +109,7 @@ fun TodayScreen(state: TodayState, onMenu: () -> Unit, onForecast: () -> Unit, o
     }
 
     if (day.total == 0) {
-        EmptyNote("No forecast for today yet", "Type one total for each flavor.", "Enter forecast", onForecast)
+        EmptyNote("The day is not set yet", "Type one total for each flavor.", "Set the day", onForecast)
     }
 
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -173,14 +173,14 @@ private fun Gauge(percent: Int, modifier: Modifier = Modifier) {
                 val on = part <= sweep.value && sweep.value > 0f
                 val direction = Offset(cos(angle).toFloat(), sin(angle).toFloat())
                 drawLine(
-                    if (on) lerp(Color(0xFF19B389), Colors.Mint, part) else Color.White.copy(alpha = .17f),
+                    if (on) lerp(Color(0xFFB98A3F), Colors.Khaki, part) else Color.White.copy(alpha = .17f),
                     middle + direction * 92.dp.toPx(), middle + direction * 118.dp.toPx(), 5.dp.toPx(), StrokeCap.Round,
                 )
             }
         }
         Column(Modifier.padding(top = 58.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             RollingNumber("$percent%", Type.NumberXL, color = Color.White)
-            Text("of today's forecast", style = Type.Small, color = Colors.OnPineSoft)
+            Text("of today's forecast", style = Type.Small, color = Colors.OnChocoSoft)
         }
     }
 }
@@ -204,7 +204,7 @@ private fun PaceCard(state: TodayState) = GlassCard {
         Canvas(Modifier.weight(1f).height(120.dp).padding(vertical = 9.dp)) {
             fun x(at: Long) = ((at - start).toFloat() / (end - start)).coerceIn(0f, 1f) * (size.width - 10.dp.toPx())
             fun y(percent: Float) = size.height * (1 - percent / 100f)
-            listOf(0f, 50f, 100f).forEach { drawLine(Colors.MintDeep.copy(alpha = .14f), Offset(0f, y(it)), Offset(size.width, y(it)), 1.dp.toPx()) }
+            listOf(0f, 50f, 100f).forEach { drawLine(Colors.Wood.copy(alpha = .14f), Offset(0f, y(it)), Offset(size.width, y(it)), 1.dp.toPx()) }
             val line = Path().apply { moveTo(0f, y(0f)) }
             var sum = 0
             day.moments.forEach {
@@ -214,16 +214,16 @@ private fun PaceCard(state: TodayState) = GlassCard {
             val now = Offset(x(latest), y(day.percent.toFloat()))
             line.lineTo(now.x, now.y)
             val area = Path().apply { addPath(line); lineTo(now.x, y(0f)); close() }
-            drawPath(area, Brush.verticalGradient(listOf(Colors.Mint.copy(alpha = .45f), Colors.Mint.copy(alpha = .05f))))
-            drawPath(line, Colors.MintDeep, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
+            drawPath(area, Brush.verticalGradient(listOf(Colors.Khaki.copy(alpha = .45f), Colors.Khaki.copy(alpha = .05f))))
+            drawPath(line, Colors.Wood, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
             if (expected != null) {
                 drawLine(
-                    Colors.MintDeep, now, Offset(x(truck), y(expected.toFloat())), 2.dp.toPx(),
+                    Colors.Wood, now, Offset(x(truck), y(expected.toFloat())), 2.dp.toPx(),
                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 5.dp.toPx())),
                 )
             }
             drawCircle(Color.White, 6.dp.toPx(), now)
-            drawCircle(Colors.MintDeep, 6.dp.toPx(), now, style = Stroke(2.5.dp.toPx()))
+            drawCircle(Colors.Wood, 6.dp.toPx(), now, style = Stroke(2.5.dp.toPx()))
         }
     }
     Text(

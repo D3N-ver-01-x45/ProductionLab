@@ -74,10 +74,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -93,8 +97,8 @@ val CardShape = RoundedCornerShape(26.dp)
 val HeroShape = RoundedCornerShape(30.dp)
 val FieldShape = RoundedCornerShape(16.dp)
 
-private val PineBrush = Brush.linearGradient(listOf(Color(0xFF0B594A), Color(0xFF032F27)))
-private val GreenBrush = Brush.linearGradient(listOf(Color(0xFF0B8066), Color(0xFF05463A)))
+private val ChocoBrush = Brush.linearGradient(listOf(Color(0xFF5A3022), Color(0xFF2A130E)))
+private val ChocoLightBrush = Brush.linearGradient(listOf(Color(0xFF7A4530), Color(0xFF4A271C)))
 
 /** Scrolling page used by every screen. [bottom] leaves room for the floating menu. */
 @Composable
@@ -146,7 +150,7 @@ fun AppIcon(@DrawableRes icon: Int, description: String?, modifier: Modifier = M
 @Composable
 fun MenuButton(onClick: () -> Unit) {
     Box(
-        Modifier.size(48.dp).shadow(6.dp, CircleShape, spotColor = Colors.MintDeep).clip(CircleShape)
+        Modifier.size(48.dp).shadow(6.dp, CircleShape, spotColor = Colors.Wood).clip(CircleShape)
             .background(Color.White).clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { AppIcon(R.drawable.ic_more, "Menu") }
@@ -160,8 +164,8 @@ fun GlassCard(modifier: Modifier = Modifier, gap: Dp = 10.dp, content: @Composab
 )
 
 @Composable
-fun PineCard(modifier: Modifier = Modifier, gap: Dp = 10.dp, content: @Composable ColumnScope.() -> Unit) = Column(
-    modifier.fillMaxWidth().shadow(14.dp, HeroShape, spotColor = Colors.Pine).clip(HeroShape).background(PineBrush).padding(20.dp),
+fun ChocoCard(modifier: Modifier = Modifier, gap: Dp = 10.dp, content: @Composable ColumnScope.() -> Unit) = Column(
+    modifier.fillMaxWidth().shadow(14.dp, HeroShape, spotColor = Colors.Choco).clip(HeroShape).background(ChocoBrush).padding(20.dp),
     verticalArrangement = Arrangement.spacedBy(gap),
     content = content,
 )
@@ -175,8 +179,12 @@ private fun Modifier.pressable(enabled: Boolean, onClick: () -> Unit): Modifier 
 }
 
 @Composable
+fun GoldButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) =
+    PillButton(text, Colors.Khaki, Colors.Ink, modifier, enabled, onClick)
+
+@Composable
 fun PrimaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) =
-    PillButton(text, Colors.Pine, Color.White, modifier, enabled, onClick)
+    PillButton(text, Colors.Choco, Color.White, modifier, enabled, onClick)
 
 @Composable
 fun LightButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) =
@@ -186,7 +194,7 @@ fun LightButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = 
 private fun PillButton(text: String, fill: Color, ink: Color, modifier: Modifier, enabled: Boolean, onClick: () -> Unit) {
     Box(
         modifier.pressable(enabled, onClick)
-            .shadow(if (enabled) 5.dp else 0.dp, CircleShape, spotColor = Colors.MintDeep)
+            .shadow(if (enabled) 5.dp else 0.dp, CircleShape, spotColor = Colors.Wood)
             .clip(CircleShape).background(fill.copy(alpha = if (enabled) 1f else .5f))
             .heightIn(min = 52.dp).padding(horizontal = 18.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
@@ -198,16 +206,16 @@ private fun PillButton(text: String, fill: Color, ink: Color, modifier: Modifier
 fun BigButton(
     title: String,
     detail: String,
-    mint: Boolean,
+    gold: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     leading: @Composable () -> Unit,
 ) {
     val shape = RoundedCornerShape(28.dp)
-    val ink = if (mint) Colors.Pine else Color.White
+    val ink = if (gold) Colors.Choco else Color.White
     Row(
-        modifier.fillMaxWidth().pressable(true, onClick).shadow(10.dp, shape, spotColor = Colors.Pine).clip(shape)
-            .then(if (mint) Modifier.background(Colors.Mint) else Modifier.background(GreenBrush))
+        modifier.fillMaxWidth().pressable(true, onClick).shadow(10.dp, shape, spotColor = Colors.Choco).clip(shape)
+            .then(if (gold) Modifier.background(Colors.Khaki) else Modifier.background(ChocoLightBrush))
             .heightIn(min = 96.dp).padding(horizontal = 20.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -215,7 +223,7 @@ fun BigButton(
         leading()
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = Type.NumberL, color = ink)
-            Text(detail, style = Type.Small, color = if (mint) Colors.Pine else Colors.OnPineSoft)
+            Text(detail, style = Type.Small, color = if (gold) Colors.Choco else Colors.OnChocoSoft)
         }
     }
 }
@@ -226,15 +234,15 @@ fun Pill(text: String, modifier: Modifier = Modifier, dot: Boolean = false) = Ro
     horizontalArrangement = Arrangement.spacedBy(8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    if (dot) Box(Modifier.size(8.dp).clip(CircleShape).background(Colors.Mint))
+    if (dot) Box(Modifier.size(8.dp).clip(CircleShape).background(Colors.Khaki))
     Text(text, style = Type.Small, color = Colors.Ink)
 }
 
 @Composable
 fun Chip(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val fill by animateColorAsState(if (selected) Colors.Pine else Color.White, label = "chip")
+    val fill by animateColorAsState(if (selected) Colors.Choco else Color.White, label = "chip")
     Box(
-        modifier.clip(CircleShape).background(fill).border(1.dp, if (selected) Colors.Pine else Colors.MintPale, CircleShape)
+        modifier.clip(CircleShape).background(fill).border(1.dp, if (selected) Colors.Choco else Colors.KhakiPale, CircleShape)
             .selectable(selected, role = Role.Checkbox, onClick = onClick)
             .heightIn(min = 44.dp).padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
@@ -245,7 +253,7 @@ fun Chip(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick
 @Composable
 fun <T> Segments(options: List<T>, selected: T?, label: (T) -> String, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
     Row(
-        modifier.fillMaxWidth().clip(CircleShape).background(Colors.MintDeep.copy(alpha = .12f)).padding(5.dp),
+        modifier.fillMaxWidth().clip(CircleShape).background(Colors.Wood.copy(alpha = .12f)).padding(5.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         options.forEach { option ->
@@ -264,10 +272,10 @@ fun <T> Segments(options: List<T>, selected: T?, label: (T) -> String, modifier:
 fun ProgressBar(fraction: Float, modifier: Modifier = Modifier, height: Dp = 10.dp) {
     val shown by animateFloatAsState(fraction.coerceIn(0f, 1f), spring(stiffness = Spring.StiffnessLow), label = "progress")
     Canvas(modifier.fillMaxWidth().height(height).clip(CircleShape)) {
-        drawRect(Colors.MintDeep.copy(alpha = .14f))
+        drawRect(Colors.Wood.copy(alpha = .14f))
         if (shown > 0f) {
             drawRoundRect(
-                Brush.horizontalGradient(listOf(Color(0xFF12A27F), Colors.Mint)),
+                Brush.horizontalGradient(listOf(Color(0xFFB98A3F), Colors.Khaki)),
                 size = size.copy(width = (size.width * shown).coerceAtLeast(size.height)),
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2),
             )
@@ -299,7 +307,7 @@ fun RollingNumber(text: String, style: TextStyle, modifier: Modifier = Modifier,
 fun ProductPhoto(photo: String?, size: Dp, modifier: Modifier = Modifier, round: Boolean = false) {
     val shape = if (round) CircleShape else RoundedCornerShape(size * .3f)
     Box(
-        modifier.size(size).shadow(4.dp, shape, spotColor = Colors.MintDeep).clip(shape).background(Color.White),
+        modifier.size(size).shadow(4.dp, shape, spotColor = Colors.Wood).clip(shape).background(Color.White),
         contentAlignment = Alignment.Center,
     ) {
         val context = LocalContext.current
@@ -332,7 +340,7 @@ private fun DrawnDonut(size: Dp) = Canvas(Modifier.size(size)) {
 }
 
 @Composable
-fun Line(color: Color = Colors.MintDeep.copy(alpha = .16f)) = Box(Modifier.fillMaxWidth().height(1.dp).background(color))
+fun Line(color: Color = Colors.Wood.copy(alpha = .16f)) = Box(Modifier.fillMaxWidth().height(1.dp).background(color))
 
 /** One product line: photo, name, small detail and whatever belongs on the right. */
 @Composable
@@ -358,13 +366,13 @@ fun ProductRow(
 }
 
 @Composable
-fun InfoRow(label: String, value: String, modifier: Modifier = Modifier, onPine: Boolean = false, valueColor: Color? = null) = Row(
+fun InfoRow(label: String, value: String, modifier: Modifier = Modifier, onChoco: Boolean = false, valueColor: Color? = null) = Row(
     modifier.fillMaxWidth(),
     horizontalArrangement = Arrangement.SpaceBetween,
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    Text(label, Modifier.weight(1f), style = Type.Body, color = if (onPine) Colors.OnPineSoft else Colors.InkSoft)
-    Text(value, style = Type.Label, color = valueColor ?: if (onPine) Color.White else Colors.Ink)
+    Text(label, Modifier.weight(1f), style = Type.Body, color = if (onChoco) Colors.OnChocoSoft else Colors.InkSoft)
+    Text(value, style = Type.Label, color = valueColor ?: if (onChoco) Color.White else Colors.Ink)
 }
 
 @Composable
@@ -385,7 +393,8 @@ fun InputField(
         modifier = modifier.semantics { contentDescription = description },
         singleLine = true,
         textStyle = Type.Label.copy(textAlign = align),
-        cursorBrush = SolidColor(Colors.MintDeep),
+        visualTransformation = if (number) Thousands else VisualTransformation.None,
+        cursorBrush = SolidColor(Colors.Wood),
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Sentences,
             keyboardType = if (number) KeyboardType.Number else KeyboardType.Text,
@@ -394,7 +403,7 @@ fun InputField(
         keyboardActions = if (onDone != null) KeyboardActions(onDone = { onDone(); defaultKeyboardAction(ImeAction.Done) }) else KeyboardActions.Default,
         decorationBox = { field ->
             Box(
-                Modifier.clip(FieldShape).background(Color.White).border(1.dp, Colors.MintDeep, FieldShape)
+                Modifier.clip(FieldShape).background(Color.White).border(1.dp, Colors.Wood, FieldShape)
                     .defaultMinSize(minHeight = 50.dp).padding(horizontal = 14.dp, vertical = 12.dp),
                 contentAlignment = if (align == TextAlign.End) Alignment.CenterEnd else Alignment.CenterStart,
             ) {
@@ -405,10 +414,26 @@ fun InputField(
     )
 }
 
+/** Shows 6000 as 6,000 while the field itself keeps only the digits. Fields hold at most six of them. */
+private val Thousands = VisualTransformation { text ->
+    val comma = text.length - 3
+    if (comma <= 0) {
+        TransformedText(text, OffsetMapping.Identity)
+    } else {
+        TransformedText(
+            AnnotatedString(text.text.take(comma) + "," + text.text.drop(comma)),
+            object : OffsetMapping {
+                override fun originalToTransformed(offset: Int) = if (offset <= comma) offset else offset + 1
+                override fun transformedToOriginal(offset: Int) = if (offset <= comma) offset else offset - 1
+            },
+        )
+    }
+}
+
 /** Looks like a field, opens something when tapped. */
 @Composable
 fun TapField(label: String?, value: String, modifier: Modifier = Modifier, onClick: () -> Unit) = Column(
-    modifier.clip(FieldShape).background(Color.White).border(1.dp, Colors.MintDeep, FieldShape)
+    modifier.clip(FieldShape).background(Color.White).border(1.dp, Colors.Wood, FieldShape)
         .clickable(role = Role.Button, onClick = onClick).heightIn(min = 50.dp).padding(horizontal = 14.dp, vertical = 10.dp),
     verticalArrangement = Arrangement.Center,
 ) {
@@ -431,17 +456,17 @@ val Tabs = listOf(
 fun BoxScope.FloatingMenu(selected: Int, onSelect: (Int) -> Unit) {
     androidx.compose.foundation.layout.BoxWithConstraints(
         Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp)
-            .fillMaxWidth().height(72.dp).shadow(16.dp, CircleShape, spotColor = Colors.Pine).clip(CircleShape)
-            .background(PineBrush).padding(6.dp),
+            .fillMaxWidth().height(72.dp).shadow(16.dp, CircleShape, spotColor = Colors.Choco).clip(CircleShape)
+            .background(ChocoBrush).padding(6.dp),
     ) {
         val slot = maxWidth / Tabs.size
         val place by androidx.compose.animation.core.animateDpAsState(
             slot * selected, spring(dampingRatio = .72f, stiffness = Spring.StiffnessMediumLow), label = "bubble",
         )
-        Box(Modifier.padding(start = place.coerceIn(0.dp, maxWidth - slot)).width(slot).fillMaxHeight().clip(CircleShape).background(Colors.Ground))
+        Box(Modifier.padding(start = place.coerceIn(0.dp, maxWidth - slot)).width(slot).fillMaxHeight().clip(CircleShape).background(Colors.Cream))
         Row(Modifier.fillMaxWidth().fillMaxHeight()) {
             Tabs.forEachIndexed { index, tab ->
-                val ink by animateColorAsState(if (index == selected) Colors.Ink else Colors.OnPineSoft, label = "tab")
+                val ink by animateColorAsState(if (index == selected) Colors.Ink else Colors.OnChocoSoft, label = "tab")
                 Column(
                     Modifier.weight(1f).fillMaxHeight().clip(CircleShape)
                         .selectable(index == selected, role = Role.Tab) { onSelect(index) },

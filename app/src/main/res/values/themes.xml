@@ -1,9 +1,9 @@
 <resources>
     <style name="Theme.ProductionLab" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:windowBackground">@color/cream</item>
     </style>
     <style name="Theme.ProductionLab.Opening" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/pine</item>
+        <item name="windowSplashScreenBackground">@color/choco</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_donut</item>
         <item name="postSplashScreenTheme">@style/Theme.ProductionLab</item>
     </style>

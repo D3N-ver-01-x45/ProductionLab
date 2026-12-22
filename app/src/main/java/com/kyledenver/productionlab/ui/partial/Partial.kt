@@ -34,7 +34,7 @@ import com.kyledenver.productionlab.ui.components.GlassCard
 import com.kyledenver.productionlab.ui.components.LightButton
 import com.kyledenver.productionlab.ui.components.Line
 import com.kyledenver.productionlab.ui.components.Page
-import com.kyledenver.productionlab.ui.components.PineCard
+import com.kyledenver.productionlab.ui.components.ChocoCard
 import com.kyledenver.productionlab.ui.components.PrimaryButton
 import com.kyledenver.productionlab.ui.components.ProductRow
 import com.kyledenver.productionlab.ui.components.RollingNumber
@@ -83,16 +83,16 @@ fun PartialScreen(state: PartialState, onSave: () -> Unit, onTruck: (Int) -> Uni
     LaunchedEffect(justSaved) { if (justSaved) { delay(2_500); justSaved = false } }
 
     TitleBar("Partial", "report", onMenu)
-    PineCard {
+    ChocoCard {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
             Column {
-                Text("At ${state.now.asTime()}", style = Type.Small, color = Colors.OnPineSoft)
+                Text("At ${state.now.asTime()}", style = Type.Small, color = Colors.OnChocoSoft)
                 RollingNumber("${day.percent}%", Type.NumberXL, color = Color.White)
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text("Pieces done", style = Type.Small, color = Colors.OnPineSoft)
+                Text("Pieces done", style = Type.Small, color = Colors.OnChocoSoft)
                 RollingNumber(day.done.grouped(), Type.NumberL, color = Color.White)
-                Text("of ${day.total.grouped()}", style = Type.Small, color = Colors.OnPineSoft)
+                Text("of ${day.total.grouped()}", style = Type.Small, color = Colors.OnChocoSoft)
             }
         }
         TruckLine(state.truckMinute, state.now)

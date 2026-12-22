@@ -46,7 +46,7 @@ import com.kyledenver.productionlab.ui.components.Line
 import com.kyledenver.productionlab.ui.components.NumberDialog
 import com.kyledenver.productionlab.ui.components.Page
 import com.kyledenver.productionlab.ui.components.Pill
-import com.kyledenver.productionlab.ui.components.PineCard
+import com.kyledenver.productionlab.ui.components.ChocoCard
 import com.kyledenver.productionlab.ui.components.PrimaryButton
 import com.kyledenver.productionlab.ui.components.RollingNumber
 import com.kyledenver.productionlab.ui.components.TapField
@@ -102,16 +102,16 @@ internal fun timeOutAt(timeIn: Long, minute: Int): Long = timeIn.withMinute(minu
 @Composable
 fun TimeInCard(now: Long, onTimeIn: (Long?) -> Unit) {
     var pick by rememberSaveable { mutableStateOf(false) }
-    PineCard {
+    ChocoCard {
         Text("Not timed in yet", style = Type.Heading, color = Color.White)
         RollingNumber(now.asTime(), Type.NumberXL, color = Color.White)
-        BigButton("Time in", "Saves the time now", mint = true, onClick = { onTimeIn(null) }) {
-            AppIcon(R.drawable.ic_clock, null, Modifier.size(34.dp), tint = Colors.Pine)
+        BigButton("Time in", "Saves the time now", gold = true, onClick = { onTimeIn(null) }) {
+            AppIcon(R.drawable.ic_clock, null, Modifier.size(34.dp), tint = Colors.Choco)
         }
         Text(
             "Forgot earlier? Change the time",
             Modifier.fillMaxWidth().clickable(role = Role.Button) { pick = true }.heightIn(min = 44.dp).padding(vertical = 12.dp),
-            style = Type.Small, color = Colors.OnPineSoft,
+            style = Type.Small, color = Colors.OnChocoSoft,
         )
     }
     if (pick) TimeDialog("When did you start?", now.minuteOfDay(), { pick = false }) { onTimeIn(earlierTime(now, it)) }
@@ -150,12 +150,12 @@ fun DailyLogScreen(
         TimeInCard(state.now, onTimeIn)
     } else {
         BackTitle("You are", "at work", onBack)
-        PineCard {
-            InfoRow("Timed in ${open.timeIn.asDate()}", open.timeIn.asTime(), onPine = true)
+        ChocoCard {
+            InfoRow("Timed in ${open.timeIn.asDate()}", open.timeIn.asTime(), onChoco = true)
             RollingNumber(((state.now - open.timeIn) / 60_000).toInt().coerceAtLeast(0).asHours(), Type.NumberXL, color = Color.White)
-            Text("since time in, now ${state.now.asTime()}", style = Type.Small, color = Colors.OnPineSoft)
-            BigButton("Time out", "Saves the time now", mint = true, onClick = onTimeOut) {
-                AppIcon(R.drawable.ic_clock, null, Modifier.size(34.dp), tint = Colors.Pine)
+            Text("since time in, now ${state.now.asTime()}", style = Type.Small, color = Colors.OnChocoSoft)
+            BigButton("Time out", "Saves the time now", gold = true, onClick = onTimeOut) {
+                AppIcon(R.drawable.ic_clock, null, Modifier.size(34.dp), tint = Colors.Choco)
             }
         }
     }
@@ -192,11 +192,11 @@ fun ShiftScreen(shift: Shift, onBack: () -> Unit, onSave: (Shift) -> Unit, onDel
         TapField("Break", "$rest min", Modifier.weight(.85f)) { editing = "break" }
     }
     if (worked != null) {
-        PineCard {
+        ChocoCard {
             Text("Hours worked", style = Type.Heading, color = Color.White)
             RollingNumber(worked.workedMinutes.asHours(), Type.NumberXL, color = Color.White)
-            InfoRow("Normal", (worked.workedMinutes - worked.extraMinutes).asHours(), onPine = true)
-            InfoRow("Past normal hours", worked.extraMinutes.asHours(), onPine = true, valueColor = if (worked.extraMinutes > 0) Colors.Sun else null)
+            InfoRow("Normal", (worked.workedMinutes - worked.extraMinutes).asHours(), onChoco = true)
+            InfoRow("Past normal hours", worked.extraMinutes.asHours(), onChoco = true, valueColor = if (worked.extraMinutes > 0) Colors.Sun else null)
         }
         if (worked.extraMinutes > 0) {
             GlassCard {
@@ -230,13 +230,13 @@ fun MonthLogScreen(state: LogState, onBack: () -> Unit, onShift: (Long) -> Unit)
     if (state.shifts.isEmpty()) EmptyNote("Nothing here yet", "Your days appear here after your first time in.")
     state.shifts.groupBy { it.timeIn.asMonth() }.forEach { (month, shifts) ->
         val done = shifts.filter { it.timeOut != null }
-        PineCard {
+        ChocoCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(month, Modifier.weight(1f), style = Type.Heading, color = Color.White)
-                Text(done.size.plural("shift"), style = Type.Small, color = Colors.OnPineSoft)
+                Text(done.size.plural("shift"), style = Type.Small, color = Colors.OnChocoSoft)
             }
             Text(done.sumOf { it.worked?.workedMinutes ?: 0 }.asHours(), style = Type.NumberXL, color = Color.White)
-            InfoRow("Overtime", done.sumOf { it.overtimeMinutes }.asHours(), onPine = true, valueColor = Colors.Sun)
+            InfoRow("Overtime", done.sumOf { it.overtimeMinutes }.asHours(), onChoco = true, valueColor = Colors.Sun)
         }
         GlassCard(gap = 0.dp) {
             shifts.forEachIndexed { index, shift ->
@@ -253,8 +253,8 @@ fun MonthLogScreen(state: LogState, onBack: () -> Unit, onShift: (Long) -> Unit)
                         Text(shift.worked?.workedMinutes?.asHours() ?: "Open", style = Type.Label)
                         val extra = shift.worked?.extraMinutes ?: 0
                         when {
-                            shift.overtimeMinutes > 0 -> Text("OT ${shift.overtimeMinutes.asHours()}", style = Type.Small, color = Colors.MintDeep)
-                            extra > 0 && shift.overtime == null -> Text("OT? Tap to answer", style = Type.Small, color = Colors.MintDeep)
+                            shift.overtimeMinutes > 0 -> Text("OT ${shift.overtimeMinutes.asHours()}", style = Type.Small, color = Colors.Wood)
+                            extra > 0 && shift.overtime == null -> Text("OT? Tap to answer", style = Type.Small, color = Colors.Wood)
                         }
                     }
                 }

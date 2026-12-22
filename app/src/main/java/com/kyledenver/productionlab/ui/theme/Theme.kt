@@ -15,16 +15,16 @@ import com.kyledenver.productionlab.R
 
 /** Names and values match the color variables in the Figma file. */
 object Colors {
-    val Ink = Color(0xFF06302A)
-    val InkSoft = Color(0xFF3D625A)
-    val Mint = Color(0xFF2FD6A3)
-    val MintPale = Color(0xFFC9F5E4)
-    val MintDeep = Color(0xFF08705A)
-    val Pine = Color(0xFF053A31)
-    val PineLight = Color(0xFF0A5A4A)
-    val Ground = Color(0xFFEEFBF6)
-    val Sun = Color(0xFFFFD34D)
-    val OnPineSoft = Color(0xFFB5E6D6)
+    val Ink = Color(0xFF2E1712)
+    val InkSoft = Color(0xFF6B5446)
+    val Khaki = Color(0xFFD9B36C)
+    val KhakiPale = Color(0xFFEFE1C0)
+    val Wood = Color(0xFF8A4B2E)
+    val Choco = Color(0xFF3B1F17)
+    val ChocoLight = Color(0xFF6A3A28)
+    val Cream = Color(0xFFFBF5E6)
+    val Sun = Color(0xFFF2C14E)
+    val OnChocoSoft = Color(0xFFE3CFAE)
 }
 
 private val Inter = FontFamily(
@@ -42,7 +42,7 @@ object Type {
     val Title = inter(34, FontWeight.SemiBold, 1.15, -0.04)
     val TitleAccent = TextStyle(
         fontFamily = InstrumentSerif, fontStyle = FontStyle.Italic, fontSize = 41.sp, lineHeight = 46.sp,
-        letterSpacing = (-0.02).em, color = Colors.MintDeep,
+        letterSpacing = (-0.02).em, color = Colors.Wood,
     )
     val NumberXL = inter(58, FontWeight.SemiBold, 1.1, -0.05)
     val NumberL = inter(31, FontWeight.SemiBold, 1.1, -0.04)
@@ -56,17 +56,17 @@ object Type {
 @Composable
 fun ProductionLabTheme(content: @Composable () -> Unit) = MaterialTheme(
     colorScheme = lightColorScheme(
-        primary = Colors.Pine, onPrimary = Color.White,
-        primaryContainer = Colors.MintPale, onPrimaryContainer = Colors.Ink,
-        secondary = Colors.MintDeep, onSecondary = Color.White,
-        secondaryContainer = Colors.MintPale, onSecondaryContainer = Colors.Ink,
-        tertiary = Colors.MintDeep, onTertiary = Color.White,
-        tertiaryContainer = Colors.MintPale, onTertiaryContainer = Colors.Ink,
-        background = Colors.Ground, onBackground = Colors.Ink,
-        surface = Colors.Ground, onSurface = Colors.Ink, onSurfaceVariant = Colors.InkSoft,
-        surfaceContainerLow = Colors.Ground, surfaceContainer = Colors.Ground,
-        surfaceContainerHigh = Colors.Ground, surfaceContainerHighest = Color.White,
-        outline = Colors.MintDeep, outlineVariant = Colors.MintPale,
+        primary = Colors.Choco, onPrimary = Color.White,
+        primaryContainer = Colors.KhakiPale, onPrimaryContainer = Colors.Ink,
+        secondary = Colors.Wood, onSecondary = Color.White,
+        secondaryContainer = Colors.KhakiPale, onSecondaryContainer = Colors.Ink,
+        tertiary = Colors.Wood, onTertiary = Color.White,
+        tertiaryContainer = Colors.KhakiPale, onTertiaryContainer = Colors.Ink,
+        background = Colors.Cream, onBackground = Colors.Ink,
+        surface = Colors.Cream, onSurface = Colors.Ink, onSurfaceVariant = Colors.InkSoft,
+        surfaceContainerLow = Colors.Cream, surfaceContainer = Colors.Cream,
+        surfaceContainerHigh = Colors.Cream, surfaceContainerHighest = Color.White,
+        outline = Colors.Wood, outlineVariant = Colors.KhakiPale,
     ),
     typography = MaterialTheme.typography.copy(
         bodyLarge = Type.Body, bodyMedium = Type.Body, bodySmall = Type.Small,

@@ -40,7 +40,7 @@ import com.kyledenver.productionlab.ui.components.InputField
 import com.kyledenver.productionlab.ui.components.LightButton
 import com.kyledenver.productionlab.ui.components.Line
 import com.kyledenver.productionlab.ui.components.Page
-import com.kyledenver.productionlab.ui.components.PineCard
+import com.kyledenver.productionlab.ui.components.ChocoCard
 import com.kyledenver.productionlab.ui.components.PrimaryButton
 import com.kyledenver.productionlab.ui.components.ProductPhoto
 import com.kyledenver.productionlab.ui.components.ProductRow
@@ -57,14 +57,14 @@ import com.kyledenver.productionlab.ui.theme.Type
 fun CratesScreen(day: StationDay, actions: CountActions, onMenu: () -> Unit) = Page {
     var editing by rememberSaveable { mutableStateOf<Long?>(null) }
     TitleBar("Crates", "to go", onMenu)
-    PineCard {
+    ChocoCard {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             val stack by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.crates_stack))
             LottieAnimation(stack, Modifier.size(120.dp))
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                Text("Still needed", style = Type.Small, color = Colors.OnPineSoft)
+                Text("Still needed", style = Type.Small, color = Colors.OnChocoSoft)
                 RollingNumber(day.cratesLeft.grouped(), Type.NumberXL, color = Color.White)
-                Text("${day.cratesUsed.grouped()} used so far", style = Type.Small, color = Colors.OnPineSoft)
+                Text("${day.cratesUsed.grouped()} used so far", style = Type.Small, color = Colors.OnChocoSoft)
             }
         }
         if (day.withoutCrateSize > 0) {
@@ -90,7 +90,7 @@ fun CratesScreen(day: StationDay, actions: CountActions, onMenu: () -> Unit) = P
 private fun CrateRow(row: ProductDay, onEdit: () -> Unit) =
     ProductRow(row.product.photo, row.product.name, "${row.progress.cratesUsed.grouped()} used") {
         Box(
-            Modifier.clip(CircleShape).background(Colors.MintPale).clickable(role = Role.Button, onClick = onEdit)
+            Modifier.clip(CircleShape).background(Colors.KhakiPale).clickable(role = Role.Button, onClick = onEdit)
                 .heightIn(min = 44.dp).padding(horizontal = 13.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center,
         ) { Text(row.product.crateSize?.let { "${it.grouped()} pcs" } ?: "Set size", style = Type.Small, color = Colors.Ink) }
@@ -121,7 +121,7 @@ fun CrateSizeSheet(product: Product, onClose: () -> Unit, onUse: (Int) -> Unit, 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 Modifier.weight(1f).clip(FieldShape).background(Color.White)
-                    .border(1.dp, if (on) Colors.MintDeep else Colors.MintPale, FieldShape)
+                    .border(1.dp, if (on) Colors.Wood else Colors.KhakiPale, FieldShape)
                     .selectable(on, role = Role.RadioButton) { onUse(size) }.heightIn(min = 52.dp).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

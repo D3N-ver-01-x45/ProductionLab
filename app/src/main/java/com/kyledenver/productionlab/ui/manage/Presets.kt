@@ -32,7 +32,7 @@ import com.kyledenver.productionlab.ui.components.InputField
 import com.kyledenver.productionlab.ui.components.LightButton
 import com.kyledenver.productionlab.ui.components.Line
 import com.kyledenver.productionlab.ui.components.Page
-import com.kyledenver.productionlab.ui.components.PineCard
+import com.kyledenver.productionlab.ui.components.ChocoCard
 import com.kyledenver.productionlab.ui.components.PrimaryButton
 import com.kyledenver.productionlab.ui.components.ProductRow
 import com.kyledenver.productionlab.ui.grouped
@@ -74,10 +74,10 @@ fun PresetsScreen(
 ) = Page(bottom = 24.dp) {
     var name by rememberSaveable { mutableStateOf("") }
     BackTitle("Presets and", "products", onBack)
-    PineCard(gap = 6.dp) {
-        Text("Loads every morning", style = Type.Small, color = Colors.OnPineSoft)
+    ChocoCard(gap = 6.dp) {
+        Text("Loads every morning", style = Type.Small, color = Colors.OnChocoSoft)
         Text(state.station.title, style = Type.NumberL, color = Color.White)
-        Text("${state.products.count { !it.hidden }.plural("product")}, ${state.stores.plural("store")}", style = Type.Small, color = Colors.OnPineSoft)
+        Text("${state.products.count { !it.hidden }.plural("product")}, ${state.stores.plural("store")}", style = Type.Small, color = Colors.OnChocoSoft)
     }
     GlassCard {
         Text("Saved presets", style = Type.Heading)

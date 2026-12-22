@@ -112,7 +112,7 @@ fun LockBackupScreen(
             }
             Switch(
                 state.settings.lockEnabled, onLock, Modifier.semantics { contentDescription = "Use my phone's lock" },
-                colors = SwitchDefaults.colors(checkedTrackColor = Colors.MintDeep),
+                colors = SwitchDefaults.colors(checkedTrackColor = Colors.Wood),
             )
         }
         if (state.settings.lockEnabled) {
@@ -131,7 +131,7 @@ fun LockBackupScreen(
             LightButton("Restore", Modifier.weight(1f)) { open.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }
             PrimaryButton("Save backup", Modifier.weight(1f)) { create.launch("production-lab-${now.at().toLocalDate()}.json") }
         }
-        state.message?.let { Text(it, style = Type.Label, color = Colors.MintDeep) }
+        state.message?.let { Text(it, style = Type.Label, color = Colors.Wood) }
     }
     GlassCard(gap = 6.dp) {
         Text("Stays on this phone", style = Type.Heading)

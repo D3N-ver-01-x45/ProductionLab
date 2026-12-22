@@ -34,8 +34,8 @@ import com.kyledenver.productionlab.ui.count.CountActions
 import com.kyledenver.productionlab.ui.count.CountScreen
 import com.kyledenver.productionlab.ui.count.CountViewModel
 import com.kyledenver.productionlab.ui.crates.CratesScreen
-import com.kyledenver.productionlab.ui.forecast.ForecastScreen
-import com.kyledenver.productionlab.ui.forecast.ForecastViewModel
+import com.kyledenver.productionlab.ui.forecast.SetDayScreen
+import com.kyledenver.productionlab.ui.forecast.SetDayViewModel
 import com.kyledenver.productionlab.ui.log.DailyLogScreen
 import com.kyledenver.productionlab.ui.log.LogViewModel
 import com.kyledenver.productionlab.ui.log.MonthLogScreen
@@ -61,7 +61,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object Stations : NavKey
 @Serializable data object Today : NavKey
 @Serializable data class Count(val productId: Long? = null) : NavKey
-@Serializable data object Forecast : NavKey
+@Serializable data object SetDay : NavKey
 @Serializable data object Crates : NavKey
 @Serializable data object PartialReport : NavKey
 @Serializable data object DailyLog : NavKey
@@ -75,7 +75,6 @@ import kotlinx.serialization.Serializable
 private fun tabOf(key: NavKey?): Int? = when (key) {
     Today -> 0
     is Count -> 1
-    Forecast -> 2
     Crates -> 3
     PartialReport -> 4
     else -> null
@@ -135,17 +134,17 @@ fun MainNavigation(askTimeIn: Boolean, stationChosen: Boolean, askOnNewDay: susp
                 entry<Today> {
                     val vm = hiltViewModel<TodayViewModel>()
                     val state by vm.state.collectAsStateWithLifecycle()
-                    state?.let { TodayScreen(it, openMenu, { stack.openTab(Forecast) }, { id -> stack.openTab(Count(id)) }) }
+                    state?.let { TodayScreen(it, openMenu, { stack.openTab(SetDay) }, { id -> stack.openTab(Count(id)) }) }
                 }
                 entry<Count> { key ->
                     val vm = hiltViewModel<CountViewModel>()
                     val day by vm.day.collectAsStateWithLifecycle()
                     day?.let { CountScreen(it, key.productId, vm.actions(it.day), openMenu) { stack.add(AddProduct) } }
                 }
-                entry<Forecast> {
-                    val vm = hiltViewModel<ForecastViewModel>()
+                entry<SetDay> {
+                    val vm = hiltViewModel<SetDayViewModel>()
                     val day by vm.day.collectAsStateWithLifecycle()
-                    day?.let { d -> ForecastScreen(d, { p, n -> vm.set(d.day, p, n) }, openMenu) }
+                    day?.let { d -> SetDayScreen(d, { p, n -> vm.set(d.day, p, n) }) { stack.openTab(Count()) } }
                 }
                 entry<Crates> {
                     val vm = hiltViewModel<CountViewModel>()
@@ -212,7 +211,7 @@ fun MainNavigation(askTimeIn: Boolean, stationChosen: Boolean, askOnNewDay: susp
             },
         )
         tabOf(current)?.let { selected ->
-            FloatingMenu(selected) { stack.openTab(listOf(Today, Count(), Forecast, Crates, PartialReport)[it]) }
+            FloatingMenu(selected) { stack.openTab(listOf(Today, Count(), SetDay, Crates, PartialReport)[it]) }
         }
     }
 

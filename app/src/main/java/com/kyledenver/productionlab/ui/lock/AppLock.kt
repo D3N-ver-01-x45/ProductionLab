@@ -92,16 +92,16 @@ object PhoneLock {
 @Composable
 fun LockScreen(hasPhoneLock: Boolean, onUnlock: () -> Unit, onSetUpLock: () -> Unit, onContinueWithout: () -> Unit) {
     Box(
-        Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF0B594A), Color(0xFF032A23)))),
+        Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF5A3022), Color(0xFF2A130E)))),
     ) {
         Column(Modifier.align(Alignment.Center).padding(bottom = 180.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Image(painterResource(R.drawable.ic_donut), null, Modifier.size(210.dp))
             Text("Production Lab", style = Type.NumberL, color = Color.White)
-            Text("by Kyle Denver", style = Type.TitleAccent, color = Colors.Mint)
+            Text("by Kyle Denver", style = Type.TitleAccent, color = Colors.Khaki)
         }
         Column(
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp).widthIn(max = 480.dp).fillMaxWidth()
-                .clip(RoundedCornerShape(32.dp)).background(Colors.Ground).padding(horizontal = 20.dp, vertical = 24.dp),
+                .clip(RoundedCornerShape(32.dp)).background(Colors.Cream).padding(horizontal = 20.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

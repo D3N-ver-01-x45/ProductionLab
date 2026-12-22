@@ -44,7 +44,7 @@ import kotlin.math.sin
 private val LocalBackdrop = staticCompositionLocalOf<GraphicsLayer?> { null }
 
 /**
- * The mint background with drifting donuts. It moves for a few seconds whenever [screen] changes and
+ * The khaki background with drifting donuts. It moves for a few seconds whenever [screen] changes and
  * then rests, so the app does not drain the battery through a whole shift.
  */
 @Composable
@@ -72,7 +72,7 @@ private fun GraphicsLayer.recordIn(scope: DrawScope, block: DrawScope.() -> Unit
     record(Density(scope.density, scope.fontScale), scope.layoutDirection, scope.size.toIntSize(), block)
 
 private fun DrawScope.drawBackdrop(drift: Float) {
-    drawRect(Brush.verticalGradient(listOf(Color(0xFFDBF9EE), Color.White)))
+    drawRect(Brush.verticalGradient(listOf(Color(0xFFF1E2BF), Color.White)))
     val step = 330.dp.toPx()
     var y = 70.dp.toPx()
     var index = 0
@@ -80,7 +80,7 @@ private fun DrawScope.drawBackdrop(drift: Float) {
         val right = index % 2 == 0
         val glow = Offset(if (right) size.width + 20.dp.toPx() else 20.dp.toPx(), y + if (right) 330.dp.toPx() else 0f)
         drawCircle(
-            Brush.radialGradient(listOf(Colors.Mint.copy(alpha = .5f), Colors.Mint.copy(alpha = 0f)), glow, 220.dp.toPx()),
+            Brush.radialGradient(listOf(Colors.KhakiPale.copy(alpha = .7f), Colors.KhakiPale.copy(alpha = 0f)), glow, 220.dp.toPx()),
             220.dp.toPx(), glow,
         )
         val sway = sin(drift * 1.7f + index) * 16.dp.toPx()
@@ -88,7 +88,7 @@ private fun DrawScope.drawBackdrop(drift: Float) {
         val outer = (if (right) 95 else 75).dp.toPx()
         val ring = outer * .42f
         drawCircle(
-            Colors.Mint.copy(alpha = .4f), outer - ring / 2,
+            Color(0xFFCDB47E).copy(alpha = .42f), outer - ring / 2,
             Offset((if (right) size.width - 47.dp.toPx() else 15.dp.toPx()) + sway, y + 95.dp.toPx() + rise),
             style = Stroke(ring),
         )
@@ -106,7 +106,7 @@ fun Modifier.glass(shape: Shape): Modifier = composed {
     val blurred = rememberGraphicsLayer()
     var position by remember { mutableStateOf(Offset.Zero) }
     this
-        .shadow(10.dp, shape, ambientColor = Colors.MintDeep.copy(alpha = .35f), spotColor = Colors.MintDeep.copy(alpha = .35f))
+        .shadow(10.dp, shape, ambientColor = Colors.Wood.copy(alpha = .35f), spotColor = Colors.Wood.copy(alpha = .35f))
         .clip(shape)
         .onGloballyPositioned { position = it.positionInRoot() }
         .drawBehind {
