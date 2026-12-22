@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.performTextInput
@@ -61,7 +62,12 @@ class WholeAppTest {
         rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription(label).fetchSemanticsNodes().isNotEmpty() }
     }
     private fun button(description: String) = rule.onNodeWithContentDescription(description).performScrollTo().performClick()
-    private fun menu(item: String) { rule.onNodeWithContentDescription("Menu").performClick(); tap(item) }
+    private fun tab(name: String) {
+        rule.waitUntil(10_000) { rule.onAllNodes(hasText(name) and isSelectable()).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNode(hasText(name) and isSelectable()).performClick()
+        rule.waitForIdle()
+    }
+    private fun more(item: String) { tab("More"); scrollTap(item) }
 
     @Test fun `first morning at coating`() {
         waitFor("Your phone has no lock yet"); picture("01-lock")
@@ -73,30 +79,31 @@ class WholeAppTest {
         rule.onNodeWithContentDescription("7,800").assertExists()
         tap("Set the day")
 
-        waitFor("Nothing counted yet"); picture("08-count-empty")
+        waitFor("The graph starts with your first crate."); picture("06-today-empty")
+        tab("Count"); waitFor("Nothing counted yet"); picture("08-count-empty")
         rule.onAllNodesWithText("Choco Peanut").assertCountEquals(0)
         repeat(6) { button("Add a crate of 300, Smidgets Choco Butternut") }
         waitFor("+300, 1 crate")
-        waitForLabel("1,800")
+        waitFor("34%"); waitFor("23% done")
         rule.onNodeWithText("12 crates left").assertExists()
-        rule.onNodeWithText("34%").assertExists()
 
         button("Set crate size, Choco Glaze")
         type("Add a size", "25"); picture("10-crate-size"); tap("Done")
         waitForLabel("Add a crate of 25, Choco Glaze")
         repeat(4) { button("Add a crate of 25, Choco Glaze") }
         waitFor("+25, 1 crate"); picture("09-count")
-        waitForLabel("1,900")
+        waitFor("24% done")
 
         tap("Loose"); waitFor("Loose pieces"); type("How many pieces", "50"); picture("09-loose"); tap("Add")
         waitFor("+50, loose")
-        waitForLabel("1,950")
+        waitFor("25% done")
         tap("Undo"); waitFor("+25, 1 crate")
         repeat(4) { tap("Undo") }
         waitFor("+300, 1 crate")
-        waitForLabel("1,800")
+        waitFor("23% done")
 
-        tap("Report"); waitFor("Paste it in Messenger or a text message"); picture("12-report")
+        tab("Today"); waitForLabel("1,800"); waitForLabel("116"); picture("07-today")
+        tab("Report"); waitFor("Paste it in Messenger or a text message"); picture("12-report")
         rule.onNodeWithText("1,800 of 5,200 pcs").assertExists()
         rule.onNodeWithText("116 crates left, 6 used").assertExists()
         scrollTap("Copy for the manager"); waitFor("Copied"); picture("13-report-copied")
@@ -105,22 +112,21 @@ class WholeAppTest {
             assertTrue(copied.toString(), "23% done, 1,800 of 7,800 pcs" in copied)
         }
         rule.waitUntil(10_000) { rule.onAllNodesWithText("Last copied", substring = true).fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithContentDescription("Back").performScrollTo().performClick()
-        waitFor("+300, 1 crate")
+        tab("Count"); waitFor("+300, 1 crate")
 
-        menu("Today's totals"); waitFor("Coating total"); tap("Set the day"); waitFor("+300, 1 crate")
-        menu("Products and crates"); waitFor("Saved setups"); picture("11-products")
+        more("Set the day"); waitFor("Coating total"); tap("Set the day"); waitFor("What you finished today")
+        more("Products and crates"); waitFor("Saved setups"); picture("11-products")
         rule.onNodeWithContentDescription("Back").performClick()
 
-        rule.onNodeWithContentDescription("Menu").performClick(); waitFor("Not timed in"); picture("15-menu")
-        tap("Daily log"); waitFor("Not timed in yet"); picture("16-time-in")
+        tab("More"); waitFor("Not timed in"); picture("15-more")
+        scrollTap("Daily log"); waitFor("Not timed in yet"); picture("16-time-in")
         tap("Time in"); waitFor("Time out"); picture("17-at-work")
         tap("Time out"); waitFor("Save this day"); picture("17-shift")
         scrollTap("Save this day")
         scrollTap("See my log"); waitFor("Overtime"); picture("18-log")
         rule.onNodeWithContentDescription("Back").performClick(); rule.onNodeWithContentDescription("Back").performClick()
 
-        menu("Products and crates"); scrollTap("Add a product"); type("Product name", "Christmas special")
+        more("Products and crates"); scrollTap("Add a product"); type("Product name", "Christmas special")
         tap("More options"); tap("Seasonal"); picture("19-add-product")
         scrollTap("Save product")
         waitFor("Christmas special")
@@ -129,15 +135,16 @@ class WholeAppTest {
         waitFor("Hidden products")
         rule.onNodeWithContentDescription("Back").performScrollTo().performClick()
 
-        menu("Lock and backup"); waitFor("Backup file"); picture("21-lock-backup")
+        more("Lock and backup"); waitFor("Backup file"); picture("21-lock-backup")
         rule.onNodeWithContentDescription("Back").performScrollTo().performClick()
-        menu("Change station"); waitFor("Baking"); picture("22-stations")
+        more("Change station"); waitFor("Baking"); picture("22-stations")
+        tap("Coating"); waitFor("What you finished today")
     }
 
     @Test fun `store notes stay off until asked for, and never change the total`() {
         tap("Continue without a lock")
-        waitFor("Coating total"); type("Choco Glaze, pieces", "2600"); tap("Set the day"); waitFor("of 2,600 pcs")
-        rule.onNodeWithContentDescription("Menu").performClick(); waitFor("Off"); tap("Store notes")
+        waitFor("Coating total"); type("Choco Glaze, pieces", "2600"); tap("Set the day"); waitForLabel("2,600")
+        tab("More"); waitFor("Off"); scrollTap("Store notes")
         waitFor("Keep store notes"); picture("23-store-notes-off")
         rule.onAllNodesWithText("Add a store").assertCountEquals(0)
         button("Keep store notes"); tap("Add a store"); type("Store name", "Store 1"); tap("Save")
@@ -145,26 +152,31 @@ class WholeAppTest {
         waitFor("1 flavor, 900 pcs"); picture("24-store-notes-on")
         button("Day before"); waitFor("No numbers"); button("Day after"); waitFor("1 flavor, 900 pcs")
         rule.onNodeWithContentDescription("Back").performScrollTo().performClick()
-        waitFor("of 2,600 pcs")
+        tab("Today"); waitForLabel("2,600")
     }
 
-    @Test fun `clearing the day asks first, then starts over at Set the day`() {
+    @Test fun `clearing the day asks first, and undo brings it back`() {
         tap("Continue without a lock")
         waitFor("Coating total"); type("Choco Glaze, pieces", "2600"); tap("Set the day")
-        tap("Loose"); type("How many pieces", "80"); tap("Add"); waitFor("+80, loose")
-        rule.onNodeWithContentDescription("Menu").performClick(); waitFor("Start today over"); picture("25-menu-clear")
-        tap("Clear this day"); waitFor("Clear this day?"); picture("26-clear-day")
-        tap("Cancel"); waitFor("+80, loose")
-        menu("Clear this day"); tap("Clear")
-        waitFor("Coating total"); picture("27-cleared")
-        type("Choco Glaze, pieces", "100"); tap("Set the day")
-        waitFor("Nothing counted yet"); waitFor("of 100 pcs")
+        tab("Count"); tap("Loose"); type("How many pieces", "80"); tap("Add"); waitFor("+80, loose")
+        tab("More"); tap("Clear this day"); waitFor("Clear this day?"); picture("26-clear-day")
+        tap("Cancel"); tab("Count"); waitFor("+80, loose")
+
+        more("Clear this day"); tap("Yes, clear it")
+        waitFor("Day cleared"); picture("27-cleared")
+        tap("Undo"); waitForLabel("80"); waitForLabel("2,600")
+
+        more("Clear this day"); tap("Yes, clear it"); waitFor("Day cleared")
+        type("Choco Glaze, pieces", "100"); waitForLabel("100"); tap("Set the day")
+        waitFor("The graph starts with your first crate."); tab("More"); waitFor("Undo clear"); picture("28-undo-clear")
+        tap("Undo clear"); waitFor("Bring back the cleared day?"); tap("Bring it back")
+        waitForLabel("80"); waitForLabel("2,600")
     }
 
     @Test fun `app keeps its place and numbers when the phone rotates or restarts it`() {
         tap("Continue without a lock");
         waitFor("Coating total"); type("Choco Glaze, pieces", "2600"); tap("Set the day")
-        tap("Loose"); type("How many pieces", "80"); tap("Add"); waitFor("+80, loose")
+        tab("Count"); tap("Loose"); type("How many pieces", "80"); tap("Add"); waitFor("+80, loose")
         rule.activityRule.scenario.recreate()
         waitFor("+80, loose")
     }
@@ -180,7 +192,7 @@ class WholeAppTest {
     @Test fun `leaving for a moment keeps the app open, 15 minutes away locks it, and the place is kept`() {
         tap("Continue without a lock");
         waitFor("Coating total"); type("Choco Glaze, pieces", "2600"); tap("Set the day")
-        menu("Products and crates"); waitFor("Saved setups")
+        more("Products and crates"); waitFor("Saved setups")
         leaveFor(minutes = 14); waitFor("Saved setups")
         leaveFor(minutes = 15); waitFor("Your phone has no lock yet")
         rule.onAllNodesWithText("Saved setups").assertCountEquals(0)

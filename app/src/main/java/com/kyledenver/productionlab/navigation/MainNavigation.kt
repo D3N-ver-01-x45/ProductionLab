@@ -5,7 +5,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,12 +29,9 @@ import androidx.navigation3.ui.NavDisplay
 import com.kyledenver.productionlab.R
 import com.kyledenver.productionlab.domain.Station
 import com.kyledenver.productionlab.domain.StationDay
-import com.kyledenver.productionlab.ui.asTime
 import com.kyledenver.productionlab.ui.components.Backdrop
-import com.kyledenver.productionlab.ui.components.MenuItem
-import com.kyledenver.productionlab.ui.components.MenuSheet
-import com.kyledenver.productionlab.ui.count.ClearDayDialog
-import com.kyledenver.productionlab.ui.count.ClearDayViewModel
+import com.kyledenver.productionlab.ui.components.Tab
+import com.kyledenver.productionlab.ui.components.TabBar
 import com.kyledenver.productionlab.ui.count.CountActions
 import com.kyledenver.productionlab.ui.count.CountScreen
 import com.kyledenver.productionlab.ui.count.CountViewModel
@@ -50,16 +51,23 @@ import com.kyledenver.productionlab.ui.manage.ProductsViewModel
 import com.kyledenver.productionlab.ui.manage.StoreNoteActions
 import com.kyledenver.productionlab.ui.manage.StoreNotesScreen
 import com.kyledenver.productionlab.ui.manage.StoreNotesViewModel
+import com.kyledenver.productionlab.ui.more.MoreActions
+import com.kyledenver.productionlab.ui.more.MoreScreen
+import com.kyledenver.productionlab.ui.more.MoreViewModel
 import com.kyledenver.productionlab.ui.report.ReportScreen
 import com.kyledenver.productionlab.ui.report.ReportViewModel
 import com.kyledenver.productionlab.ui.station.StationsScreen
 import com.kyledenver.productionlab.ui.station.StationsViewModel
+import com.kyledenver.productionlab.ui.today.TodayScreen
+import com.kyledenver.productionlab.ui.today.TodayViewModel
 import kotlinx.serialization.Serializable
 
 @Serializable data object Stations : NavKey
+@Serializable data object Today : NavKey
 @Serializable data object Count : NavKey
 @Serializable data object SetDay : NavKey
 @Serializable data object Report : NavKey
+@Serializable data object More : NavKey
 @Serializable data object DailyLog : NavKey
 @Serializable data object MonthLog : NavKey
 @Serializable data class ShiftDetail(val id: Long) : NavKey
@@ -68,126 +76,158 @@ import kotlinx.serialization.Serializable
 @Serializable data object Products : NavKey
 @Serializable data object LockBackup : NavKey
 
+private val Tabs: List<Pair<NavKey, Tab>> = listOf(
+    Today to Tab(R.drawable.ic_today, "Today"),
+    Count to Tab(R.drawable.ic_count, "Count"),
+    Report to Tab(R.drawable.ic_forecast, "Report"),
+    More to Tab(R.drawable.ic_more, "More"),
+)
+
 private fun NavBackStack<NavKey>.back() { if (size > 1) removeAt(lastIndex) }
 
 /** A second quick tap must not open the same screen twice. */
 private fun NavBackStack<NavKey>.open(key: NavKey) { if (lastOrNull() != key) add(key) }
 
+/** Today is always at the bottom, so Back from another tab goes to Today, and from there out of the app. */
+private fun NavBackStack<NavKey>.openTab(tab: NavKey) {
+    if (lastOrNull() == tab) return
+    if (tab != Today) add(tab)
+    while (size > (if (tab == Today) 1 else 2)) removeAt(if (tab == Today) lastIndex else 1)
+}
+
 @Composable
 fun MainNavigation(timedInAt: Long?, storeNotes: Boolean, onLockSwitch: (Boolean, () -> Unit) -> Unit) {
-    val stack = rememberNavBackStack(Count)
-    var menu by rememberSaveable { mutableStateOf(false) }
-    var clearing by rememberSaveable { mutableStateOf(false) }
+    val stack = rememberNavBackStack(Today)
     var setDayOpened by rememberSaveable { mutableStateOf("") }
-    val openMenu = { menu = true }
     val current = stack.lastOrNull()
 
-    Backdrop(current) {
-        NavDisplay(
-            backStack = stack,
-            modifier = Modifier.fillMaxSize(),
-            onBack = { stack.back() },
-            entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
-            transitionSpec = { (fadeIn(tween(260)) + scaleIn(tween(320), .97f)) togetherWith fadeOut(tween(160)) },
-            popTransitionSpec = { (fadeIn(tween(260)) + scaleIn(tween(320), 1.03f)) togetherWith fadeOut(tween(160)) },
-            predictivePopTransitionSpec = { (fadeIn(tween(260)) + scaleIn(tween(320), 1.03f)) togetherWith fadeOut(tween(160)) },
-            entryProvider = entryProvider {
-                entry<Stations> {
-                    val vm = hiltViewModel<StationsViewModel>()
-                    val state by vm.state.collectAsStateWithLifecycle()
-                    state?.let { StationsScreen(it, { stack.back() }) { station -> vm.choose(station) { stack.back() } } }
-                }
-                entry<Count> {
-                    val vm = hiltViewModel<CountViewModel>()
-                    val day by vm.day.collectAsStateWithLifecycle()
-                    day?.let { d ->
-                        val unset = d.products.isNotEmpty() && d.active.isEmpty()
-                        LaunchedEffect(unset, d.station, d.day) {
-                            // Opens by itself once per station and day. After Back, the note on Count leads there.
-                            val now = "${d.station} ${d.day}"
-                            if (unset && setDayOpened != now) { setDayOpened = now; stack.open(SetDay) }
-                        }
-                        CountScreen(d, vm.actions(d), openMenu, { stack.open(Report) }, { stack.open(SetDay) }, { stack.open(AddProduct) })
-                    }
-                }
-                entry<SetDay> {
-                    val vm = hiltViewModel<SetDayViewModel>()
-                    val day by vm.day.collectAsStateWithLifecycle()
-                    day?.let { d -> SetDayScreen(d, { p, n -> vm.set(d.day, p, n) }) { stack.back() } }
-                }
-                entry<Report> {
-                    val vm = hiltViewModel<ReportViewModel>()
-                    val state by vm.state.collectAsStateWithLifecycle()
-                    state?.let { ReportScreen(it, { vm.copy(it.day) }) { stack.back() } }
-                }
-                entry<DailyLog> {
-                    val vm = hiltViewModel<LogViewModel>()
-                    val state by vm.state.collectAsStateWithLifecycle()
-                    state?.let {
-                        DailyLogScreen(
-                            it, { stack.back() }, { at -> vm.timeIn(at) }, { vm.timeOut { id -> stack.add(ShiftDetail(id)) } },
-                            { stack.add(MonthLog) }, { h -> vm.normal(h) }, { m -> vm.rest(m) },
-                        )
-                    }
-                }
-                entry<MonthLog> {
-                    val vm = hiltViewModel<LogViewModel>()
-                    val state by vm.state.collectAsStateWithLifecycle()
-                    state?.let { MonthLogScreen(it, { stack.back() }) { id -> stack.add(ShiftDetail(id)) } }
-                }
-                entry<ShiftDetail> { key ->
-                    val vm = hiltViewModel<LogViewModel>()
-                    val state by vm.state.collectAsStateWithLifecycle()
-                    state?.shifts?.firstOrNull { it.id == key.id }?.let { shift ->
-                        ShiftScreen(shift, { stack.back() }, { vm.save(it) { stack.back() } }, { vm.delete(shift.id) { stack.back() } })
-                    }
-                }
-                entry<AddProduct> {
-                    val vm = hiltViewModel<AddProductViewModel>()
-                    val station by vm.station.collectAsStateWithLifecycle()
-                    station?.let { AddProductScreen(it, { stack.back() }) { form -> vm.save(form) { stack.back() } } }
-                }
-                entry<Products> {
-                    val vm = hiltViewModel<ProductsViewModel>()
-                    val state by vm.state.collectAsStateWithLifecycle()
-                    state?.let { ProductsScreen(it, vm.actions(it.station), { stack.back() }) { stack.open(AddProduct) } }
-                }
-                entry<StoreNotes> {
-                    val vm = hiltViewModel<StoreNotesViewModel>()
-                    val state by vm.state.collectAsStateWithLifecycle()
-                    state?.let { StoreNotesScreen(it, vm.actions(it.day)) { stack.back() } }
-                }
-                entry<LockBackup> {
-                    val vm = hiltViewModel<LockBackupViewModel>()
-                    val state by vm.state.collectAsStateWithLifecycle()
-                    state?.let {
-                        LockBackupScreen(
-                            it, System.currentTimeMillis(), { stack.back() }, { on -> onLockSwitch(on) { vm.lock(on) } },
-                            { m -> vm.relock(m) }, { uri -> vm.save(uri) }, { uri -> vm.restore(uri) },
-                        )
-                    }
-                }
-            },
-        )
-    }
+    val tab = Tabs.indexOfFirst { it.first == current }
 
-    if (menu) {
-        MenuSheet(
-            listOf(
-                MenuItem(R.drawable.ic_forecast, "Today's totals", "Change the numbers from the sheet") { stack.open(SetDay) },
-                MenuItem(R.drawable.ic_clear, "Clear this day", "Start today over") { clearing = true },
-                MenuItem(R.drawable.ic_clock, "Daily log", timedInAt?.let { "At work since ${it.asTime()}" } ?: "Not timed in") { stack.open(DailyLog) },
-                MenuItem(R.drawable.ic_crates, "Products and crates", "Add, hide, pieces per crate") { stack.open(Products) },
-                MenuItem(R.drawable.ic_lock, "Lock and backup", "Phone lock, backup file") { stack.open(LockBackup) },
-                MenuItem(R.drawable.ic_today, "Change station", "Baking, Frying, Filling, Toppings") { stack.open(Stations) },
-                MenuItem(R.drawable.ic_partial, "Store notes", if (storeNotes) "On, for documentation only" else "Off") { stack.open(StoreNotes) },
-            ),
-        ) { menu = false }
+    /** Set the day opens by itself once per station and day. After Back, a note on the page leads there. */
+    @Composable
+    fun AskForTotals(d: StationDay) {
+        val unset = d.products.isNotEmpty() && d.active.isEmpty()
+        LaunchedEffect(unset, d.station, d.day) {
+            val now = "${d.station} ${d.day}"
+            if (unset && setDayOpened != now) { setDayOpened = now; stack.open(SetDay) }
+        }
     }
-    if (clearing) {
-        val vm = hiltViewModel<ClearDayViewModel>()
-        val day by vm.day.collectAsStateWithLifecycle()
-        day?.let { d -> ClearDayDialog(d, { clearing = false }) { vm.clear(d) { stack.open(SetDay) } } }
+    val setDay = { stack.openTab(Today); stack.open(SetDay) }
+
+    Backdrop(current) {
+        Column(Modifier.fillMaxSize()) {
+            NavDisplay(
+                backStack = stack,
+                // The bar already keeps clear of the phone's own buttons.
+                modifier = Modifier.weight(1f).then(if (tab >= 0) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier),
+                onBack = { stack.back() },
+                entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
+                transitionSpec = { (fadeIn(tween(260)) + scaleIn(tween(320), .97f)) togetherWith fadeOut(tween(160)) },
+                popTransitionSpec = { (fadeIn(tween(260)) + scaleIn(tween(320), 1.03f)) togetherWith fadeOut(tween(160)) },
+                predictivePopTransitionSpec = { (fadeIn(tween(260)) + scaleIn(tween(320), 1.03f)) togetherWith fadeOut(tween(160)) },
+                entryProvider = entryProvider {
+                    entry<Stations> {
+                        val vm = hiltViewModel<StationsViewModel>()
+                        val state by vm.state.collectAsStateWithLifecycle()
+                        state?.let { StationsScreen(it, { stack.back() }) { station -> vm.choose(station) { stack.openTab(Today) } } }
+                    }
+                    entry<Today> {
+                        val vm = hiltViewModel<TodayViewModel>()
+                        val state by vm.state.collectAsStateWithLifecycle()
+                        state?.let {
+                            AskForTotals(it.day)
+                            TodayScreen(it) { stack.open(SetDay) }
+                        }
+                    }
+                    entry<Count> {
+                        val vm = hiltViewModel<CountViewModel>()
+                        val day by vm.day.collectAsStateWithLifecycle()
+                        day?.let { d ->
+                            AskForTotals(d)
+                            CountScreen(d, vm.actions(d), { stack.open(SetDay) }, { stack.open(AddProduct) })
+                        }
+                    }
+                    entry<SetDay> {
+                        val vm = hiltViewModel<SetDayViewModel>()
+                        val clearedAt by vm.clearedAt.collectAsStateWithLifecycle()
+                        val day by vm.day.collectAsStateWithLifecycle()
+                        day?.let { d -> SetDayScreen(d, clearedAt, { p, n -> vm.set(d.day, p, n) }, { vm.undoClear(d) { stack.back() } }) { stack.back() } }
+                    }
+                    entry<Report> {
+                        val vm = hiltViewModel<ReportViewModel>()
+                        val state by vm.state.collectAsStateWithLifecycle()
+                        state?.let { ReportScreen(it, { vm.copy(it.day) }) { stack.open(SetDay) } }
+                    }
+                    entry<More> {
+                        val vm = hiltViewModel<MoreViewModel>()
+                        val state by vm.state.collectAsStateWithLifecycle()
+                        state?.let {
+                            MoreScreen(
+                                it, timedInAt, storeNotes,
+                                MoreActions(
+                                    setDay = setDay,
+                                    clearDay = { vm.clear(it.day, setDay) },
+                                    undoClear = { vm.undoClear(it.day) { stack.openTab(Today) } },
+                                    dailyLog = { stack.open(DailyLog) },
+                                    products = { stack.open(Products) },
+                                    station = { stack.open(Stations) },
+                                    lockBackup = { stack.open(LockBackup) },
+                                    storeNotes = { stack.open(StoreNotes) },
+                                ),
+                            )
+                        }
+                    }
+                    entry<DailyLog> {
+                        val vm = hiltViewModel<LogViewModel>()
+                        val state by vm.state.collectAsStateWithLifecycle()
+                        state?.let {
+                            DailyLogScreen(
+                                it, { stack.back() }, { at -> vm.timeIn(at) }, { vm.timeOut { id -> stack.add(ShiftDetail(id)) } },
+                                { stack.add(MonthLog) }, { h -> vm.normal(h) }, { m -> vm.rest(m) },
+                            )
+                        }
+                    }
+                    entry<MonthLog> {
+                        val vm = hiltViewModel<LogViewModel>()
+                        val state by vm.state.collectAsStateWithLifecycle()
+                        state?.let { MonthLogScreen(it, { stack.back() }) { id -> stack.add(ShiftDetail(id)) } }
+                    }
+                    entry<ShiftDetail> { key ->
+                        val vm = hiltViewModel<LogViewModel>()
+                        val state by vm.state.collectAsStateWithLifecycle()
+                        state?.shifts?.firstOrNull { it.id == key.id }?.let { shift ->
+                            ShiftScreen(shift, { stack.back() }, { vm.save(it) { stack.back() } }, { vm.delete(shift.id) { stack.back() } })
+                        }
+                    }
+                    entry<AddProduct> {
+                        val vm = hiltViewModel<AddProductViewModel>()
+                        val station by vm.station.collectAsStateWithLifecycle()
+                        station?.let { AddProductScreen(it, { stack.back() }) { form -> vm.save(form) { stack.back() } } }
+                    }
+                    entry<Products> {
+                        val vm = hiltViewModel<ProductsViewModel>()
+                        val state by vm.state.collectAsStateWithLifecycle()
+                        state?.let { ProductsScreen(it, vm.actions(it.station), { stack.back() }) { stack.open(AddProduct) } }
+                    }
+                    entry<StoreNotes> {
+                        val vm = hiltViewModel<StoreNotesViewModel>()
+                        val state by vm.state.collectAsStateWithLifecycle()
+                        state?.let { StoreNotesScreen(it, vm.actions(it.day)) { stack.back() } }
+                    }
+                    entry<LockBackup> {
+                        val vm = hiltViewModel<LockBackupViewModel>()
+                        val state by vm.state.collectAsStateWithLifecycle()
+                        state?.let {
+                            LockBackupScreen(
+                                it, System.currentTimeMillis(), { stack.back() }, { on -> onLockSwitch(on) { vm.lock(on) } },
+                                { m -> vm.relock(m) }, { uri -> vm.save(uri) }, { uri -> vm.restore(uri) },
+                            )
+                        }
+                    }
+                },
+            )
+            if (tab >= 0) TabBar(Tabs.map { it.second }, tab) { stack.openTab(Tabs[it].first) }
+        }
     }
 }
 

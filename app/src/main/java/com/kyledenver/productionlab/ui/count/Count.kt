@@ -48,11 +48,9 @@ import com.kyledenver.productionlab.domain.Station
 import com.kyledenver.productionlab.domain.StationDay
 import com.kyledenver.productionlab.ui.components.Chip
 import com.kyledenver.productionlab.ui.components.ChocoButton
-import com.kyledenver.productionlab.ui.components.ChocoCard
-import com.kyledenver.productionlab.ui.components.ConfirmDialog
+import com.kyledenver.productionlab.ui.components.Pill
 import com.kyledenver.productionlab.ui.components.EmptyNote
 import com.kyledenver.productionlab.ui.components.GlassCard
-import com.kyledenver.productionlab.ui.components.GoldButton
 import com.kyledenver.productionlab.ui.components.InputField
 import com.kyledenver.productionlab.ui.components.LightButton
 import com.kyledenver.productionlab.ui.components.Line
@@ -60,9 +58,8 @@ import com.kyledenver.productionlab.ui.components.PageWithBar
 import com.kyledenver.productionlab.ui.components.PrimaryButton
 import com.kyledenver.productionlab.ui.components.ProductPhoto
 import com.kyledenver.productionlab.ui.components.ProgressBar
-import com.kyledenver.productionlab.ui.components.RollingNumber
 import com.kyledenver.productionlab.ui.components.Sheet
-import com.kyledenver.productionlab.ui.components.TitleBar
+import com.kyledenver.productionlab.ui.components.Title
 import com.kyledenver.productionlab.ui.components.pressable
 import com.kyledenver.productionlab.ui.grouped
 import com.kyledenver.productionlab.ui.manage.CrateSizeSheet
@@ -90,22 +87,6 @@ class CountViewModel @Inject constructor(
     fun screenSize(product: Long, size: Int?) = viewModelScope.launch { catalog.setPiecesPerScreen(product, size) }
 }
 
-@HiltViewModel
-class ClearDayViewModel @Inject constructor(private val production: ProductionRepository) : ViewModel() {
-    val day: StateFlow<StationDay?> = production.stationDay.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
-    fun clear(day: StationDay, then: () -> Unit) = viewModelScope.launch { production.clearDay(day); then() }
-}
-
-/** Asked from the menu, because it cannot be undone. */
-@Composable
-fun ClearDayDialog(day: StationDay, onClose: () -> Unit, onClear: () -> Unit) = ConfirmDialog(
-    "Clear this day?",
-    "Today's ${day.station.title} totals, counts and copied reports are removed. This cannot be undone.\n\n" +
-        "Your products, crate sizes, daily log and other days stay.",
-    "Clear", onClose, onClear,
-)
-
 class CountActions(
     val crate: (ProductDay, Int) -> Unit = { _, _ -> },
     val loose: (ProductDay, Int) -> Unit = { _, _ -> },
@@ -115,29 +96,30 @@ class CountActions(
     val screenSize: (ProductDay, Int?) -> Unit = { _, _ -> },
 )
 
-/** The main screen: one tap on the right adds one finished crate. */
+/** Where the work is counted: one tap on the right adds one finished crate. */
 @Composable
 fun CountScreen(
-    day: StationDay, actions: CountActions, onMenu: () -> Unit, onReport: () -> Unit, onSetDay: () -> Unit, onAddProduct: () -> Unit,
+    day: StationDay, actions: CountActions, onSetDay: () -> Unit, onAddProduct: () -> Unit,
 ) {
     // Ids, not rows, so an open sheet always shows the newest numbers.
     var sizing by rememberSaveable { mutableStateOf<Long?>(null) }
     var addingLoose by rememberSaveable { mutableStateOf(false) }
 
     PageWithBar(bar = { LastTap(day.lastTapped, day.active.isNotEmpty(), { addingLoose = true }, actions.undo) }) {
-        TitleBar(day.station.title, "today", onMenu)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Title("Count", "crates", Modifier.weight(1f))
+            CrateAnimation(day.cratesUsed)
+            Pill("${day.percent}% done")
+        }
         when {
             day.products.isEmpty() ->
                 EmptyNote("No products here yet", "Add the first product for ${day.station.title}.", "Add a product", onAddProduct)
             day.active.isEmpty() ->
                 EmptyNote("The day is not set yet", "Type one total for each flavor.", "Set the day", onSetDay)
-            else -> {
-                ProgressCard(day, onReport)
-                GlassCard(gap = 0.dp) {
-                    day.active.forEachIndexed { index, row ->
-                        if (index > 0) Line()
-                        CountRow(row, { size -> actions.crate(row, size) }) { sizing = row.product.id }
-                    }
+            else -> GlassCard(gap = 0.dp) {
+                day.active.forEachIndexed { index, row ->
+                    if (index > 0) Line()
+                    CountRow(row, { size -> actions.crate(row, size) }) { sizing = row.product.id }
                 }
             }
         }
@@ -151,29 +133,6 @@ fun CountScreen(
     }
     if (addingLoose && day.active.isNotEmpty()) {
         LooseSheet(day.active, day.lastTapped ?: day.active.first(), { addingLoose = false }, actions.loose)
-    }
-}
-
-@Composable
-private fun ProgressCard(day: StationDay, onReport: () -> Unit) = ChocoCard {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) { RollingNumber("${day.percent}%", Type.NumberXL, color = Color.White) }
-        Column(horizontalAlignment = Alignment.End) {
-            RollingNumber(day.done.grouped(), Type.NumberL, color = Color.White)
-            Text("of ${day.total.grouped()} pcs", style = Type.Small, color = Colors.OnChocoSoft)
-        }
-    }
-    ProgressBar(day.done / day.total.coerceAtLeast(1).toFloat(), track = Color.White.copy(alpha = .17f))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        CrateAnimation(day.cratesUsed)
-        Row(Modifier.weight(1f), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-            RollingNumber(day.cratesLeft.grouped(), Type.NumberL, color = Color.White)
-            Text(if (day.cratesLeft == 1) "crate left" else "crates left", style = Type.Small, color = Colors.OnChocoSoft)
-        }
-        GoldButton("Report", onClick = onReport)
-    }
-    if (day.withoutCrateSize > 0) {
-        Text("${day.withoutCrateSize.plural("flavor")} not in crates left, no crate size yet", style = Type.Small, color = Colors.Sun)
     }
 }
 

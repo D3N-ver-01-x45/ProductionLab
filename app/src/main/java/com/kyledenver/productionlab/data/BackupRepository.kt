@@ -62,6 +62,7 @@ class BackupRepository @Inject constructor(
         }
         if (backup.app != BackupFile.APP || backup.format > BackupFile.FORMAT) throw NotABackupException()
         val pictures = backup.photos.mapValues { Base64.decode(it.value, Base64.NO_WRAP) }
+        settings.forgetClearedDays()
         dao.replaceAll(if (backup.format == 1) backup.tables.withTotals() else backup.tables)
         pictures.forEach { (name, bytes) -> photos.write(name, bytes) }
     }

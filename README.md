@@ -22,7 +22,8 @@ uninstalled first, which deletes its data unless there is a backup file.
 ## Rules worth knowing
 
 - Percent is rounded down, so 100% means everything is done.
-- Undo adds a reversing entry. Counts are never edited, and only "Clear this day" deletes them: one station, today.
+- Undo adds a reversing entry. Counts are never edited, and only "Clear this day" deletes them: one station,
+  today. The app keeps a copy, so it can be undone until the day ends.
 - Each station counts separately. Stations are never added together.
 - While timed in, the workday stays on the day the shift started, for up to 18 hours.
 - The forecast is one total per flavor. Store notes are off by default and nothing is calculated from them.

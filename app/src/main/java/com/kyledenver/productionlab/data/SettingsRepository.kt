@@ -7,12 +7,14 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.kyledenver.productionlab.data.db.ClearedDay
 import com.kyledenver.productionlab.domain.Station
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.Json
 
 data class AppSettings(
     val station: Station = Station.COATING,
@@ -49,7 +51,22 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     suspend fun setStoreNotes(value: Boolean) { store.edit { it[STORE_NOTES] = value } }
     suspend fun setLastBackup(value: Long) { store.edit { it[BACKUP] = value } }
 
+    /** The last cleared day of [station], or null when there is nothing to undo. */
+    fun clearedDay(station: Station): Flow<ClearedDay?> = store.data.map { p ->
+        p[cleared(station)]?.let { runCatching { json.decodeFromString<ClearedDay>(it) }.getOrNull() }
+    }.distinctUntilChanged()
+
+    suspend fun setClearedDay(station: Station, value: ClearedDay?) {
+        store.edit { if (value == null) it.remove(cleared(station)) else it[cleared(station)] = json.encodeToString(value) }
+    }
+
+    /** After a restore the product ids can be different, so an older cleared day no longer fits. */
+    suspend fun forgetClearedDays() { store.edit { p -> Station.entries.forEach { p.remove(cleared(it)) } } }
+
+    private fun cleared(station: Station) = stringPreferencesKey("cleared_${station.name}")
+
     private companion object {
+        val json = Json { ignoreUnknownKeys = true }
         val STATION = stringPreferencesKey("station")
         val LOCK = booleanPreferencesKey("lock_enabled")
         val RELOCK = intPreferencesKey("relock_minutes")

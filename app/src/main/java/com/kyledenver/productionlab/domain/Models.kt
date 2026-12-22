@@ -30,11 +30,16 @@ data class ProductDay(
     val lastEntry: CountEntry?,
 )
 
+/** Pieces added at one time, without the taps that were undone. */
+data class CountMoment(val at: Long, val pieces: Int)
+
 /** One station on one working day. Every screen reads its numbers from here. */
 data class StationDay(
     val station: Station,
     val day: Long,
     val products: List<ProductDay>,
+    /** Oldest first. */
+    val moments: List<CountMoment> = emptyList(),
 ) {
     val total: Int = products.sumOf { it.progress.forecast }
     val done: Int = products.sumOf { it.progress.done }

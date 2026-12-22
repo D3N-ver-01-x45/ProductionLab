@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -133,11 +134,26 @@ fun Title(plain: String, accent: String, modifier: Modifier = Modifier) {
     }
 }
 
+data class Tab(@DrawableRes val icon: Int, val name: String)
+
+/** The bottom bar. It sits under the page, not over it, so it never covers a row. */
 @Composable
-fun TitleBar(plain: String, accent: String, onMenu: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Title(plain, accent, Modifier.weight(1f))
-        MenuButton(onMenu)
+fun TabBar(tabs: List<Tab>, selected: Int, onSelect: (Int) -> Unit) = Row(
+    Modifier.navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 12.dp).fillMaxWidth()
+        .shadow(14.dp, CircleShape, spotColor = Colors.Choco).clip(CircleShape).background(ChocoBrush).padding(7.dp).selectableGroup(),
+) {
+    tabs.forEachIndexed { index, tab ->
+        val on = index == selected
+        val fill by animateColorAsState(if (on) Colors.Khaki else Colors.Khaki.copy(alpha = 0f), label = "tab")
+        val ink = if (on) Colors.Ink else Colors.OnChocoSoft
+        Column(
+            Modifier.weight(1f).clip(CircleShape).background(fill)
+                .selectable(on, role = Role.Tab) { onSelect(index) }.padding(vertical = 9.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            AppIcon(tab.icon, null, tint = ink)
+            Text(tab.name, style = Type.Small, color = ink, maxLines = 1)
+        }
     }
 }
 
@@ -157,17 +173,8 @@ fun AppIcon(@DrawableRes icon: Int, description: String?, modifier: Modifier = M
     Icon(painterResource(icon), description, modifier.size(24.dp), tint)
 
 @Composable
-fun MenuButton(onClick: () -> Unit) {
-    Box(
-        Modifier.size(48.dp).shadow(6.dp, CircleShape, spotColor = Colors.Wood).clip(CircleShape)
-            .background(Color.White).clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { AppIcon(R.drawable.ic_more, "Menu") }
-}
-
-@Composable
-fun GlassCard(modifier: Modifier = Modifier, gap: Dp = 10.dp, content: @Composable ColumnScope.() -> Unit) = Column(
-    modifier.fillMaxWidth().glass(CardShape).padding(18.dp),
+fun GlassCard(modifier: Modifier = Modifier, gap: Dp = 10.dp, padding: Dp = 18.dp, content: @Composable ColumnScope.() -> Unit) = Column(
+    modifier.fillMaxWidth().glass(CardShape).padding(padding),
     verticalArrangement = Arrangement.spacedBy(gap),
     content = content,
 )

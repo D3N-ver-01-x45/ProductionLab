@@ -62,6 +62,25 @@ interface ProductionDao {
     @Query("DELETE FROM partial WHERE day = :day AND station = :station")
     suspend fun deletePartials(day: Long, station: Station)
 
+    @Query("SELECT * FROM forecast WHERE day = :day AND productId IN (:products)")
+    suspend fun forecastOf(day: Long, products: Set<Long>): List<ForecastEntity>
+    @Query("SELECT * FROM partial WHERE day = :day AND station = :station")
+    suspend fun partialsOf(day: Long, station: Station): List<PartialEntity>
+    @Insert suspend fun insertForecast(rows: List<ForecastEntity>)
+    @Insert suspend fun insertEntries(rows: List<CountEntryEntity>)
+    @Insert suspend fun insertPartials(rows: List<PartialEntity>)
+
+    @Transaction
+    suspend fun copyOf(day: Long, station: Station, products: Set<Long>, now: Long) =
+        ClearedDay(day, now, forecastOf(day, products), entriesOf(day, products), partialsOf(day, station))
+
+    /** Puts a cleared day back in place of whatever was entered since. */
+    @Transaction
+    suspend fun bringBack(cleared: ClearedDay, station: Station, products: Set<Long>) {
+        clearDay(cleared.day, station, products)
+        insertForecast(cleared.forecast); insertEntries(cleared.entries); insertPartials(cleared.partials)
+    }
+
     /** All or nothing, so a day is never left half cleared. */
     @Transaction
     suspend fun clearDay(day: Long, station: Station, products: Set<Long>) {

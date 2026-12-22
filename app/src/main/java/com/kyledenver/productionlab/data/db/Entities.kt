@@ -101,6 +101,16 @@ data class PartialEntity(
     val summary: String,
 )
 
+/** What "Clear this day" removed, kept so that it can be undone. */
+@Serializable
+data class ClearedDay(
+    val day: Long,
+    val clearedAt: Long,
+    val forecast: List<ForecastEntity>,
+    val entries: List<CountEntryEntity>,
+    val partials: List<PartialEntity>,
+)
+
 @Serializable
 @Entity(tableName = "shift", indices = [Index("timeIn")])
 data class ShiftEntity(

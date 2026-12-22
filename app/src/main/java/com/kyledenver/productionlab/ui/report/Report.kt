@@ -28,7 +28,7 @@ import com.kyledenver.productionlab.domain.Partial
 import com.kyledenver.productionlab.domain.StationDay
 import com.kyledenver.productionlab.ui.asDate
 import com.kyledenver.productionlab.ui.asTime
-import com.kyledenver.productionlab.ui.components.BackTitle
+import com.kyledenver.productionlab.ui.components.EmptyNote
 import com.kyledenver.productionlab.ui.components.ChocoCard
 import com.kyledenver.productionlab.ui.components.GlassCard
 import com.kyledenver.productionlab.ui.components.Line
@@ -36,6 +36,7 @@ import com.kyledenver.productionlab.ui.components.Page
 import com.kyledenver.productionlab.ui.components.PrimaryButton
 import com.kyledenver.productionlab.ui.components.ProductRow
 import com.kyledenver.productionlab.ui.components.RollingNumber
+import com.kyledenver.productionlab.ui.components.Title
 import com.kyledenver.productionlab.ui.grouped
 import com.kyledenver.productionlab.ui.plural
 import com.kyledenver.productionlab.ui.reportText
@@ -71,14 +72,18 @@ class ReportViewModel @Inject constructor(
 }
 
 @Composable
-fun ReportScreen(state: ReportState, onCopy: () -> String, onBack: () -> Unit) = Page {
+fun ReportScreen(state: ReportState, onCopy: () -> String, onSetDay: () -> Unit) = Page {
     val day = state.day
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(copied) { if (copied) { delay(2_500); copied = false } }
 
-    BackTitle("Progress", "report", onBack)
+    Title("Progress", "report")
+    if (day.active.isEmpty()) {
+        EmptyNote("Nothing to report yet", "Type one total for each flavor.", "Set the day", onSetDay)
+        return@Page
+    }
     ChocoCard {
         Text("${day.station.title}, ${state.now.asDate()}, ${state.now.asTime()}", style = Type.Small, color = Colors.OnChocoSoft)
         Row(verticalAlignment = Alignment.CenterVertically) {

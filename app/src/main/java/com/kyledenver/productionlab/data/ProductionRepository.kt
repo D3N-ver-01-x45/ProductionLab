@@ -6,6 +6,7 @@ import com.kyledenver.productionlab.data.db.PartialEntity
 import com.kyledenver.productionlab.data.db.ProductionDao
 import com.kyledenver.productionlab.data.db.StoreNoteEntity
 import com.kyledenver.productionlab.domain.CountEntry
+import com.kyledenver.productionlab.domain.CountMoment
 import com.kyledenver.productionlab.domain.CountingRules
 import com.kyledenver.productionlab.domain.Partial
 import com.kyledenver.productionlab.domain.ProductDay
@@ -18,6 +19,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
@@ -39,6 +41,7 @@ class ProductionRepository @Inject constructor(
         combine(catalog.products, dao.forecast(day), dao.entries(day)) { products, forecast, entries ->
             val forecastBy = forecast.associate { it.productId to it.pieces }
             val entriesBy = entries.groupBy { it.productId }
+            val undone = entries.mapNotNullTo(HashSet()) { it.reversesId }
             Station.entries.map { station ->
                 val rows = products.filter { it.station == station }.mapNotNull { product ->
                     val total = forecastBy[product.id] ?: 0
@@ -51,7 +54,13 @@ class ProductionRepository @Inject constructor(
                         lastEntry = CountingRules.lastUndoable(counted),
                     )
                 }
-                StationDay(station, day, rows)
+                val ids = rows.mapTo(HashSet()) { it.product.id }
+                StationDay(
+                    station, day, rows,
+                    moments = entries
+                        .filter { it.productId in ids && it.reversesId == null && it.id !in undone }
+                        .map { CountMoment(it.createdAt, it.pieces) },
+                )
             }
         }
     }
@@ -104,7 +113,21 @@ class ProductionRepository @Inject constructor(
 
     /** Starts [day] over for its station only. Store notes, the daily log, other stations and other days stay. */
     suspend fun clearDay(day: StationDay) = counting.withLock {
-        dao.clearDay(day.day, day.station, day.products.mapTo(HashSet()) { it.product.id })
+        val products = day.products.mapTo(HashSet()) { it.product.id }
+        // Kept before anything is removed, so there is never a moment without a copy.
+        settings.setClearedDay(day.station, dao.copyOf(day.day, day.station, products, clock.millis()))
+        dao.clearDay(day.day, day.station, products)
+    }
+
+    /** When the chosen station was cleared today, or null when there is nothing to undo. */
+    val clearedAt: Flow<Long?> = stationDay
+        .map { it.day to it.station }.distinctUntilChanged()
+        .flatMapLatest { (day, station) -> settings.clearedDay(station).map { it?.takeIf { it.day == day }?.clearedAt } }
+
+    suspend fun undoClear(day: StationDay) = counting.withLock {
+        val cleared = settings.clearedDay(day.station).first()?.takeIf { it.day == day.day } ?: return@withLock
+        dao.bringBack(cleared, day.station, day.products.mapTo(HashSet()) { it.product.id })
+        settings.setClearedDay(day.station, null)
     }
 
     suspend fun savePartial(day: StationDay, summary: String) = dao.insertPartial(

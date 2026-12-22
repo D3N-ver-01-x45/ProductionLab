@@ -91,6 +91,7 @@ class RepositoriesTest {
         app.production.addCrate(day, brownies, 10)
         app.production.undo(day, setOf(glaze))
         app.production.savePartial(today(), "text")
+        val before = app.db.backup().export()
 
         app.production.clearDay(today())
 
@@ -106,6 +107,40 @@ class RepositoriesTest {
         app.production.setForecast(day, glaze, 100)
         app.production.addCrate(day, glaze, 25)
         assertEquals(25, today().percent)
+
+        assertNotNull(app.production.clearedAt.first())
+        app.production.undoClear(today())
+        val after = app.db.backup().export()
+        assertEquals(before.entries.toSet(), after.entries.toSet())
+        assertEquals(before.forecast.toSet(), after.forecast.toSet())
+        assertEquals(before.partials, after.partials)
+        assertNull(app.production.clearedAt.first())
+        app.production.undoClear(today())
+        assertEquals(50, today().done)
+    }
+
+    @Test fun `a cleared day cannot come back on another day or after a restore`() = runBlocking {
+        atCoating()
+        app.production.setForecast(today().day, id("Choco Glaze"), 500)
+        val file = ByteArrayOutputStream().also { app.backup.save(it) }.toByteArray()
+        app.production.clearDay(today())
+        app.clock.set("2027-01-06T08:00:00+08:00")
+        assertNull(app.production.clearedAt.first())
+        app.clock.set("2027-01-05T12:00:00+08:00")
+        assertNotNull(app.production.clearedAt.first())
+        app.backup.restore(ByteArrayInputStream(file))
+        assertNull(app.production.clearedAt.first())
+        assertEquals(500, today().total)
+    }
+
+    @Test fun `the graph leaves out undone taps`() = runBlocking {
+        atCoating()
+        val day = today().day
+        val glaze = id("Choco Glaze")
+        repeat(3) { app.production.addCrate(day, glaze, 25) }
+        app.production.undo(day, setOf(glaze))
+        assertEquals(listOf(25, 25), today().moments.map { it.pieces })
+        assertEquals(today().done, today().moments.sumOf { it.pieces })
     }
 
     @Test fun `count, mixed sizes and undo`() = runBlocking {
