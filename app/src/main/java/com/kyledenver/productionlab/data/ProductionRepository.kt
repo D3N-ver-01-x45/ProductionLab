@@ -5,7 +5,6 @@ import com.kyledenver.productionlab.data.db.ForecastEntity
 import com.kyledenver.productionlab.data.db.PartialEntity
 import com.kyledenver.productionlab.data.db.ProductionDao
 import com.kyledenver.productionlab.domain.CountEntry
-import com.kyledenver.productionlab.domain.CountMoment
 import com.kyledenver.productionlab.domain.CountingRules
 import com.kyledenver.productionlab.domain.Partial
 import com.kyledenver.productionlab.domain.ProductDay
@@ -52,11 +51,7 @@ class ProductionRepository @Inject constructor(
                         lastEntry = CountingRules.lastUndoable(counted),
                     )
                 }
-                val ids = rows.mapTo(HashSet()) { it.product.id }
-                StationDay(
-                    station, day, rows,
-                    moments = entries.filter { it.productId in ids }.map { CountMoment(it.createdAt, it.pieces) },
-                )
+                StationDay(station, day, rows)
             }
         }
     }

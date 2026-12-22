@@ -1,5 +1,6 @@
 package com.kyledenver.productionlab
 
+import android.content.ClipboardManager
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -22,6 +23,7 @@ import org.robolectric.shadows.ShadowSystemClock
 import androidx.compose.ui.test.printToString
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -98,9 +100,14 @@ class WholeAppTest {
         waitFor("+300, 1 crate")
         waitForLabel("1,800")
 
-        tap("Report"); waitFor("Save partial"); tap("Save partial"); waitFor("Saved partials")
-        rule.onAllNodesWithText("1,800 of 7,800 pcs").onFirst().assertExists()
-        tap("Copy summary"); waitFor("Copied"); picture("12-partial")
+        tap("Report"); waitFor("Paste it in Messenger or a text message"); picture("12-report")
+        rule.onNodeWithText("1,800 of 5,200 pcs").assertExists()
+        scrollTap("Copy for the manager"); waitFor("Copied"); picture("13-report-copied")
+        rule.runOnUiThread {
+            val copied = rule.activity.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text
+            assertTrue(copied.toString(), "23% done, 1,800 of 7,800 pcs" in copied)
+        }
+        rule.waitUntil(10_000) { rule.onAllNodesWithText("Last copied", substring = true).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithContentDescription("Back").performScrollTo().performClick()
         waitFor("+300, 1 crate")
 

@@ -1,6 +1,5 @@
 package com.kyledenver.productionlab.ui
 
-import com.kyledenver.productionlab.domain.CountingRules
 import com.kyledenver.productionlab.domain.StationDay
 import com.kyledenver.productionlab.domain.WorkHours
 import java.time.Instant
@@ -23,18 +22,15 @@ fun Int.asClock(): String = time.format(LocalTime.of(this / 60 % 24, this % 60))
 fun Int.asHours(): String = WorkHours.format(this)
 fun Int.plural(one: String, many: String = one + "s"): String = "${grouped()} ${if (this == 1) one else many}"
 
-fun greeting(minuteOfDay: Int): String = when {
-    minuteOfDay < 12 * 60 -> "Good morning,"
-    minuteOfDay < 18 * 60 -> "Good afternoon,"
-    else -> "Good evening,"
-}
-
-/** The text Kyle can paste into a chat with the manager. */
-fun partialSummary(day: StationDay, now: Long): String = buildString {
-    appendLine("${day.station.title} partial, ${now.asDate()} ${now.asTime()}")
-    appendLine("${day.done.grouped()} of ${day.total.grouped()} pcs (${day.percent}%)")
-    day.products.filter { it.progress.forecast > 0 || it.progress.done > 0 }.forEach {
+/** The text Kyle pastes into a chat with the manager. */
+fun reportText(day: StationDay, now: Long): String = buildString {
+    appendLine("${day.station.title}, ${now.asDate()}, ${now.asTime()}")
+    appendLine("${day.percent}% done, ${day.done.grouped()} of ${day.total.grouped()} pcs")
+    // Without every crate size the number would be too low, so it is left out.
+    if (day.withoutCrateSize == 0) appendLine("${day.cratesLeft.plural("crate")} left")
+    appendLine()
+    day.active.forEach {
         val p = it.progress
-        appendLine("${it.product.name}: ${p.done.grouped()} of ${p.forecast.grouped()} (${CountingRules.percent(p.done, p.forecast)}%)")
+        appendLine("${it.product.name}: ${p.percent}%, ${p.done.grouped()} of ${p.forecast.grouped()}")
     }
 }.trimEnd()

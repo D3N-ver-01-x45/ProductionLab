@@ -49,8 +49,8 @@ import com.kyledenver.productionlab.ui.manage.PresetsScreen
 import com.kyledenver.productionlab.ui.manage.PresetsViewModel
 import com.kyledenver.productionlab.ui.manage.StoresScreen
 import com.kyledenver.productionlab.ui.manage.StoresViewModel
-import com.kyledenver.productionlab.ui.partial.PartialScreen
-import com.kyledenver.productionlab.ui.partial.PartialViewModel
+import com.kyledenver.productionlab.ui.report.ReportScreen
+import com.kyledenver.productionlab.ui.report.ReportViewModel
 import com.kyledenver.productionlab.ui.station.StationsScreen
 import com.kyledenver.productionlab.ui.station.StationsViewModel
 import kotlinx.serialization.Serializable
@@ -60,7 +60,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object Count : NavKey
 @Serializable data object SetDay : NavKey
 @Serializable data object Crates : NavKey
-@Serializable data object PartialReport : NavKey
+@Serializable data object Report : NavKey
 @Serializable data object DailyLog : NavKey
 @Serializable data object MonthLog : NavKey
 @Serializable data class ShiftDetail(val id: Long) : NavKey
@@ -122,7 +122,7 @@ fun MainNavigation(askTimeIn: Boolean, stationChosen: Boolean, askOnNewDay: susp
                             val now = "${d.station} ${d.day}"
                             if (unset && setDayOpened != now) { setDayOpened = now; stack.open(SetDay) }
                         }
-                        CountScreen(d, vm.actions(d), openMenu, { stack.open(PartialReport) }, { stack.open(SetDay) }, { stack.open(AddProduct) })
+                        CountScreen(d, vm.actions(d), openMenu, { stack.open(Report) }, { stack.open(SetDay) }, { stack.open(AddProduct) })
                     }
                 }
                 entry<SetDay> {
@@ -135,10 +135,10 @@ fun MainNavigation(askTimeIn: Boolean, stationChosen: Boolean, askOnNewDay: susp
                     val day by vm.day.collectAsStateWithLifecycle()
                     day?.let { CratesScreen(it, vm.actions(it)) { stack.back() } }
                 }
-                entry<PartialReport> {
-                    val vm = hiltViewModel<PartialViewModel>()
+                entry<Report> {
+                    val vm = hiltViewModel<ReportViewModel>()
                     val state by vm.state.collectAsStateWithLifecycle()
-                    state?.let { PartialScreen(it, { vm.save(it.day) }, { minute -> vm.truck(minute) }) { stack.back() } }
+                    state?.let { ReportScreen(it, { vm.copy(it.day) }) { stack.back() } }
                 }
                 entry<DailyLog> {
                     val vm = hiltViewModel<LogViewModel>()

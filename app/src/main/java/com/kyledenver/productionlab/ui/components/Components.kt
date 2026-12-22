@@ -143,12 +143,12 @@ fun TitleBar(plain: String, accent: String, onMenu: () -> Unit) {
 
 @Composable
 fun BackTitle(plain: String, accent: String, onBack: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onBack),
             contentAlignment = Alignment.CenterStart,
         ) { AppIcon(R.drawable.ic_back, "Back") }
-        Title(plain, accent)
+        Title(plain, accent, Modifier.weight(1f))
     }
 }
 

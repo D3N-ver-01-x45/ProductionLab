@@ -16,8 +16,6 @@ import kotlinx.coroutines.flow.map
 
 data class AppSettings(
     val station: Station? = null,
-    /** Minutes after midnight. */
-    val truckMinute: Int = 14 * 60,
     val lockEnabled: Boolean = true,
     val relockMinutes: Int = 15,
     val normalMinutes: Int = 8 * 60,
@@ -32,7 +30,6 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val defaults = AppSettings()
         AppSettings(
             station = p[STATION]?.let { name -> Station.entries.firstOrNull { it.name == name } },
-            truckMinute = p[TRUCK] ?: defaults.truckMinute,
             lockEnabled = p[LOCK] ?: defaults.lockEnabled,
             relockMinutes = p[RELOCK] ?: defaults.relockMinutes,
             normalMinutes = p[NORMAL] ?: defaults.normalMinutes,
@@ -42,7 +39,6 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     }.distinctUntilChanged()
 
     suspend fun setStation(value: Station) { store.edit { it[STATION] = value.name } }
-    suspend fun setTruckMinute(value: Int) { store.edit { it[TRUCK] = value } }
     suspend fun setLockEnabled(value: Boolean) { store.edit { it[LOCK] = value } }
     suspend fun setRelockMinutes(value: Int) { store.edit { it[RELOCK] = value } }
     suspend fun setNormalMinutes(value: Int) { store.edit { it[NORMAL] = value } }
@@ -51,7 +47,6 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
 
     private companion object {
         val STATION = stringPreferencesKey("station")
-        val TRUCK = intPreferencesKey("truck_minute")
         val LOCK = booleanPreferencesKey("lock_enabled")
         val RELOCK = intPreferencesKey("relock_minutes")
         val NORMAL = intPreferencesKey("normal_minutes")

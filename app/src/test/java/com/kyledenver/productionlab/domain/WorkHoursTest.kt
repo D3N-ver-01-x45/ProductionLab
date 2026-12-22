@@ -2,7 +2,6 @@ package com.kyledenver.productionlab.domain
 
 import java.time.Instant
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class WorkHoursTest {
@@ -22,11 +21,4 @@ class WorkHoursTest {
 
     @Test fun `break longer than the shift never goes negative`() =
         assertEquals(WorkedTime(0, 0), hours("2027-01-04T06:00", "2027-01-04T06:20"))
-
-    @Test fun `pace looks ahead to the truck`() {
-        assertEquals(57, Forecasting.percentAt(14 * 60, 6 * 60, 10 * 60 + 45, 8_160, 24_000))
-        assertNull(Forecasting.percentAt(14 * 60, 6 * 60, 15 * 60, 8_160, 24_000))
-        assertNull(Forecasting.percentAt(14 * 60, 6 * 60, 6 * 60 + 5, 100, 24_000))
-        assertEquals(100, Forecasting.percentAt(14 * 60, 6 * 60, 7 * 60, 20_000, 24_000))
-    }
 }
