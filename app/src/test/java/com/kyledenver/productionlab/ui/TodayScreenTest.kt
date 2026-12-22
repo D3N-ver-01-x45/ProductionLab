@@ -10,11 +10,13 @@ import androidx.activity.ComponentActivity
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.kyledenver.productionlab.R
+import com.kyledenver.productionlab.domain.Cake
 import com.kyledenver.productionlab.domain.CountEntry
 import com.kyledenver.productionlab.domain.CountMoment
 import com.kyledenver.productionlab.domain.CountingRules
 import com.kyledenver.productionlab.domain.Product
 import com.kyledenver.productionlab.domain.ProductDay
+import com.kyledenver.productionlab.domain.RackRules
 import com.kyledenver.productionlab.domain.Station
 import com.kyledenver.productionlab.domain.StationDay
 import com.kyledenver.productionlab.ui.components.Backdrop
@@ -31,6 +33,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
+private val SCREENS = List(9) { 20 } + List(4) { 18 } + List(5) { 17 } + List(4) { 16 } + List(2) { 12 }
 
 /** The graph in the middle of a working day, which the whole-app test is too quick to show. */
 @RunWith(AndroidJUnit4::class)
@@ -49,13 +53,16 @@ class TodayScreenTest {
         val product = Product(1, Station.COATING, "Smidgets Choco Butternut", null, false, false, 300, listOf(300), null)
         val day = StationDay(
             Station.COATING, 0, listOf(ProductDay(product, CountingRules.progress(10_200, crates, 300), crates.last())),
-            moments = times.map { CountMoment(at(it), 300) },
+            moments = times.map { CountMoment(at(it), 300, 1) },
         )
         rule.setContent {
             ProductionLabTheme {
                 Backdrop("today") {
                     Column(Modifier.fillMaxSize()) {
-                        Box(Modifier.weight(1f)) { TodayScreen(TodayState(day, at("10:45"))) {} }
+                        Box(Modifier.weight(1f)) { TodayScreen(TodayState(day, at("10:45"), mapOf(
+                            Cake.REGULAR to RackRules.status(1_224, SCREENS, 0, at("10:30")),
+                            Cake.SMIDGETS to RackRules.status(5_800, listOf(150, 140, 120, 135), 0, at("10:34")),
+                        )), {}) {} }
                         TabBar(
                             listOf(Tab(R.drawable.ic_today, "Today"), Tab(R.drawable.ic_count, "Count"), Tab(R.drawable.ic_forecast, "Report"), Tab(R.drawable.ic_more, "More")), 0,
                         ) {}

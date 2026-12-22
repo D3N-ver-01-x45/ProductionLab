@@ -1,12 +1,24 @@
 package com.kyledenver.productionlab.data
 
 import com.kyledenver.productionlab.data.db.ProductEntity
+import com.kyledenver.productionlab.domain.Cake
 import com.kyledenver.productionlab.domain.Station
 
 /** The products from the menu screenshots. Everything here can be changed in the app. */
 object StarterCatalog {
 
     data class Starter(val product: ProductEntity, val sizes: List<Int>)
+
+    /** Each fryer has its own base, so its own smidgets. */
+    val fryerSmidgets = mapOf(Station.FRYING_1 to "Smidgets", Station.FRYING_2 to "Choco cake smidgets")
+
+    /** Kyle confirmed the smidgets. The regular ones are a guess. Rack check has a list to change both. */
+    fun cakeFor(station: Station, name: String): Cake = when {
+        station != Station.COATING -> Cake.NONE
+        name.startsWith("Smidgets") -> Cake.SMIDGETS
+        name == "Choco Glaze" || name == "Choco Peanut" -> Cake.REGULAR
+        else -> Cake.NONE
+    }
 
     private val smidgetSizes = listOf(300, 400)
 
@@ -21,8 +33,8 @@ object StarterCatalog {
             Station.BAKING,
             "Double Cheese Ensaymada", "Ube Cheese Ensaymada", "Cheesy Ensaymada Bites", "Brownies", "Coffee Bun",
         )
-        station(Station.FRYING_1, "Tart", "Shell", photos = false)
-        station(Station.FRYING_2, "Choco cake", "Butter cake", photos = false)
+        station(Station.FRYING_1, "Tart", "Shell", fryerSmidgets.getValue(Station.FRYING_1), photos = false)
+        station(Station.FRYING_2, "Choco cake", fryerSmidgets.getValue(Station.FRYING_2), "Butter cake", photos = false)
         station(
             Station.FILLING,
             "Classic Bavarian", "Choco Bavarian", "Strawberry Bavarian", "Classic + Choco Bavarian",

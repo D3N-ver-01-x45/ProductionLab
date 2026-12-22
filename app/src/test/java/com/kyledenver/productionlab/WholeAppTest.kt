@@ -173,6 +173,31 @@ class WholeAppTest {
         waitForLabel("80"); waitForLabel("2,600")
     }
 
+    @Test fun `rack check tells the fryer how many screens to cook`() {
+        tap("Continue without a lock")
+        waitFor("Coating total"); type("Choco Glaze, pieces", "400"); tap("Set the day")
+        waitFor("Rack not checked yet"); picture("30-today-unchecked")
+        more("Rack check"); waitFor("Good pieces on screen 1"); picture("31-rack-empty")
+        listOf(20, 20, 17, 16, 12).forEachIndexed { i, n -> button("$n good pieces"); waitFor("Good pieces on screen ${i + 2}") }
+        waitFor("5 screens, last 12"); picture("32-rack")
+        waitForLabel("19"); waitFor("315")
+        tap("Undo"); waitFor("4 screens, last 16"); waitFor("327")
+        scrollTap("Other number"); type("How many good pieces", "9"); tap("Add"); waitFor("5 screens, last 9"); waitFor("318")
+        scrollTap("Choco cake flavors: 2 chosen"); waitFor("Which flavors use choco cake?"); picture("33-rack-flavors")
+        scrollTap("Done")
+        tap("Choco smidgets"); waitFor("No screens yet"); button("150 good pieces"); waitFor("1 screen, last 150"); picture("35-rack-smidgets")
+        rule.onNodeWithContentDescription("Back").performScrollTo().performClick()
+        tab("Today"); waitFor("318 pcs"); picture("34-today-checked")
+        tap("Rack check"); scrollTap("New check"); waitFor("Start a new check?"); tap("Start new"); waitFor("No screens yet")
+    }
+
+    @Test fun `the station shows on Set the day and can be changed there`() {
+        tap("Continue without a lock")
+        waitFor("Coating total"); tap("Coating"); tap("Frying 2")
+        waitFor("Frying 2 total"); waitFor("Choco cake smidgets"); picture("36-set-day-frying")
+        type("Choco cake smidgets, pieces", "900"); tap("Set the day"); waitForLabel("900")
+    }
+
     @Test fun `app keeps its place and numbers when the phone rotates or restarts it`() {
         tap("Continue without a lock");
         waitFor("Coating total"); type("Choco Glaze, pieces", "2600"); tap("Set the day")

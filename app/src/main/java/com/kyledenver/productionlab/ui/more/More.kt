@@ -26,6 +26,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kyledenver.productionlab.R
 import com.kyledenver.productionlab.data.ProductionRepository
+import com.kyledenver.productionlab.domain.Station
 import com.kyledenver.productionlab.domain.StationDay
 import com.kyledenver.productionlab.ui.asTime
 import com.kyledenver.productionlab.ui.components.AppIcon
@@ -60,6 +61,7 @@ class MoreActions(
     val setDay: () -> Unit,
     val clearDay: () -> Unit,
     val undoClear: () -> Unit,
+    val rackCheck: () -> Unit,
     val dailyLog: () -> Unit,
     val products: () -> Unit,
     val station: () -> Unit,
@@ -77,6 +79,10 @@ fun MoreScreen(state: MoreState, timedInAt: Long?, storeNotes: Boolean, actions:
     Title("More", "tools")
     Group("This day") {
         Item(R.drawable.ic_forecast, "Set the day", "Type the totals from the sheet", actions.setDay)
+        if (day.station == Station.COATING) {
+            Line()
+            Item(R.drawable.ic_check, "Rack check", "Choco cake left to cook", actions.rackCheck)
+        }
         if (day.active.isNotEmpty()) {
             Line()
             Item(R.drawable.ic_clear, "Clear this day", "Start over, asks you first") { clearing = true }

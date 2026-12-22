@@ -20,6 +20,8 @@ data class Product(
     val crateSize: Int?,
     val crateSizes: List<Int>,
     val piecesPerScreen: Int?,
+    /** The size of choco cake it is made on, for the rack check. */
+    val cake: Cake = Cake.NONE,
 )
 
 data class Store(val id: Long, val name: String, val areaId: Long?, val areaName: String?)
@@ -31,7 +33,7 @@ data class ProductDay(
 )
 
 /** Pieces added at one time, without the taps that were undone. */
-data class CountMoment(val at: Long, val pieces: Int)
+data class CountMoment(val at: Long, val pieces: Int, val productId: Long)
 
 /** One station on one working day. Every screen reads its numbers from here. */
 data class StationDay(

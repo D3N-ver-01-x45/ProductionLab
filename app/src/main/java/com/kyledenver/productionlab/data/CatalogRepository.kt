@@ -6,6 +6,7 @@ import com.kyledenver.productionlab.data.db.CrateSizeEntity
 import com.kyledenver.productionlab.data.db.PresetEntity
 import com.kyledenver.productionlab.data.db.ProductEntity
 import com.kyledenver.productionlab.data.db.StoreEntity
+import com.kyledenver.productionlab.domain.Cake
 import com.kyledenver.productionlab.domain.Product
 import com.kyledenver.productionlab.domain.Station
 import com.kyledenver.productionlab.domain.Store
@@ -76,6 +77,8 @@ class CatalogRepository @Inject constructor(private val dao: CatalogDao) {
 
     suspend fun setPiecesPerScreen(productId: Long, pieces: Int?) = edit(productId) { it.copy(piecesPerScreen = pieces) }
 
+    suspend fun setCake(productId: Long, cake: Cake) = edit(productId) { it.copy(cake = cake) }
+
     suspend fun saveStore(id: Long?, name: String, areaName: String) {
         val area = areaName.trim().ifEmpty { null }?.let { findOrAddArea(it) }
         if (id == null) dao.insertStore(StoreEntity(name = name.trim(), areaId = area))
@@ -118,5 +121,6 @@ class CatalogRepository @Inject constructor(private val dao: CatalogDao) {
     private fun ProductEntity.toDomain(sizes: List<Int>) = Product(
         id = id, station = station, name = name, photo = photo, seasonal = seasonal, hidden = hidden,
         crateSize = crateSize, crateSizes = sizes, piecesPerScreen = piecesPerScreen,
+        cake = cake ?: StarterCatalog.cakeFor(station, name),
     )
 }

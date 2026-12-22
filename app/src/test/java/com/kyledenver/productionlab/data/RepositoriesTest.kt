@@ -3,6 +3,7 @@ package com.kyledenver.productionlab.data
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kyledenver.productionlab.R
 import com.kyledenver.productionlab.TestApp
+import com.kyledenver.productionlab.domain.Cake
 import com.kyledenver.productionlab.domain.Station
 import com.kyledenver.productionlab.domain.StationDay
 import java.io.ByteArrayInputStream
@@ -32,6 +33,8 @@ class RepositoriesTest {
     private suspend fun today(): StationDay = app.production.stationDay.first()
     private suspend fun id(name: String) = app.catalog.products.first().first { it.name == name }.id
     private suspend fun butternut() = today().products.first { it.product.name == "Smidgets Choco Butternut" }
+
+    private suspend fun rack(cake: Cake = Cake.REGULAR) = app.production.racks.first().getValue(cake)
 
     private suspend fun atCoating() = app.settings.setStation(Station.COATING)
 
@@ -131,6 +134,66 @@ class RepositoriesTest {
         app.backup.restore(ByteArrayInputStream(file))
         assertNull(app.production.clearedAt.first())
         assertEquals(500, today().total)
+    }
+
+    @Test fun `rack check stays right while the rack is used up and new screens arrive`() = runBlocking {
+        atCoating()
+        val day = today().day
+        val glaze = id("Choco Glaze")
+        app.production.setForecast(day, glaze, 1_000)
+        app.production.setForecast(day, id("Butternut Funbites"), 5_000)
+        app.production.addCrate(day, glaze, 100)
+        assertNull(rack().toCook)
+        assertEquals(900, rack().leftToCoat)
+
+        app.clock.set("2027-01-05T11:00:00+08:00")
+        listOf(20, 17, 16, 12, 5).forEach { app.production.addScreen(day, Cake.REGULAR, it) }
+        app.production.undoScreen(Cake.REGULAR)
+        assertEquals(835, rack().toCook)
+        assertEquals(52, rack().screensToFry)
+
+        app.clock.set("2027-01-05T11:30:00+08:00")
+        app.production.addCrate(day, glaze, 25)
+        assertEquals(835, rack().toCook)
+        assertEquals(40, rack().goodOnRack)
+        app.production.addScreen(day, Cake.REGULAR, 20)
+        assertEquals(815, rack().toCook)
+
+        app.catalog.setCake(id("Butternut Funbites"), Cake.REGULAR)
+        assertEquals(5_815, rack().toCook)
+        app.catalog.setCake(id("Butternut Funbites"), Cake.NONE)
+
+        app.production.clearDay(today())
+        assertNull(rack().toCook)
+        app.production.undoClear(today())
+        assertEquals(815, rack().toCook)
+
+        app.clock.set("2027-01-06T08:00:00+08:00")
+        assertNull(rack().toCook)
+    }
+
+    @Test fun `choco cake and smidgets are never mixed`() = runBlocking {
+        atCoating()
+        val day = today().day
+        app.production.setForecast(day, id("Choco Glaze"), 100)
+        app.production.setForecast(day, id("Smidgets Choco Butternut"), 1_000)
+        app.production.addScreen(day, Cake.SMIDGETS, 150)
+        assertNull(rack().toCook)
+        assertEquals(850, rack(Cake.SMIDGETS).toCook)
+        assertEquals(6, rack(Cake.SMIDGETS).screensToFry)
+        app.production.addScreen(day, Cake.REGULAR, 20)
+        app.production.newRackCheck(Cake.SMIDGETS)
+        assertEquals(80, rack().toCook)
+        assertNull(rack(Cake.SMIDGETS).toCook)
+    }
+
+    @Test fun `a backup from 0_3_0 gets the smidgets for both fryers`() = runBlocking {
+        val file = ByteArrayOutputStream().also { app.backup.save(it) }.toString()
+        val old = file.replace("\"format\":3", "\"format\":2").replace("\"Choco cake smidgets\"", "\"Old 1\"").replace("\"Smidgets\"", "\"Old 2\"")
+        app.backup.restore(ByteArrayInputStream(old.toByteArray()))
+        val products = app.catalog.products.first()
+        assertEquals(1, products.count { it.name == "Choco cake smidgets" && it.station == Station.FRYING_2 })
+        assertEquals(1, products.count { it.name == "Smidgets" && it.station == Station.FRYING_1 })
     }
 
     @Test fun `the graph leaves out undone taps`() = runBlocking {

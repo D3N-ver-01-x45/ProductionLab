@@ -27,5 +27,7 @@ uninstalled first, which deletes its data unless there is a backup file.
 - Each station counts separately. Stations are never added together.
 - While timed in, the workday stays on the day the shift started, for up to 18 hours.
 - The forecast is one total per flavor. Store notes are off by default and nothing is calculated from them.
+- Rack check: still to cook = left to coat minus good pieces on the rack, per size of choco cake. Pieces coated after
+  the check came off the rack, so they do not change that number. Screens use the average of the counted ones, rounded up.
 - Products and stores are hidden, not deleted, so past days keep their numbers.
 - When the database changes, raise the version in `AppDatabase` and add a Room migration.

@@ -32,12 +32,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kyledenver.productionlab.data.ProductionRepository
 import com.kyledenver.productionlab.data.Workday
+import com.kyledenver.productionlab.domain.Cake
 import com.kyledenver.productionlab.domain.CountingRules
+import com.kyledenver.productionlab.domain.RackStatus
+import com.kyledenver.productionlab.domain.Station
 import com.kyledenver.productionlab.domain.StationDay
 import com.kyledenver.productionlab.ui.asTime
+import com.kyledenver.productionlab.ui.components.ChocoButton
 import com.kyledenver.productionlab.ui.components.ChocoCard
 import com.kyledenver.productionlab.ui.components.EmptyNote
 import com.kyledenver.productionlab.ui.components.GlassCard
+import com.kyledenver.productionlab.ui.components.Line
 import com.kyledenver.productionlab.ui.components.Page
 import com.kyledenver.productionlab.ui.components.Pill
 import com.kyledenver.productionlab.ui.components.RollingNumber
@@ -55,17 +60,20 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
-data class TodayState(val day: StationDay, val now: Long)
+data class TodayState(val day: StationDay, val now: Long, val racks: Map<Cake, RackStatus> = emptyMap())
 
 @HiltViewModel
 class TodayViewModel @Inject constructor(production: ProductionRepository, workday: Workday) : ViewModel() {
-    val state: StateFlow<TodayState?> = combine(production.stationDay, workday.now, ::TodayState)
+    val state: StateFlow<TodayState?> = combine(production.stationDay, workday.now, production.racks) { day, now, racks ->
+        // Only the sizes on today's sheet, and only where the choco cake is coated.
+        TodayState(day, now, racks.filterKeys { cake -> day.station == Station.COATING && day.products.any { it.product.cake == cake && it.progress.forecast > 0 } })
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }
 
 /** How far the day is. Only for looking: counting happens on Count. */
 @Composable
-fun TodayScreen(state: TodayState, onSetDay: () -> Unit) = Page {
+fun TodayScreen(state: TodayState, onSetDay: () -> Unit, onRackCheck: () -> Unit) = Page {
     val day = state.day
     Row(verticalAlignment = Alignment.CenterVertically) {
         Title(day.station.title, "today", Modifier.weight(1f))
@@ -87,6 +95,7 @@ fun TodayScreen(state: TodayState, onSetDay: () -> Unit) = Page {
                 RollingNumber(day.total.grouped(), Type.NumberL, color = Color.White)
             }
         }
+        if (state.racks.isNotEmpty()) FryerLines(state.racks, onRackCheck)
     }
     GlassCard {
         Text("What you finished today", style = Type.Heading)
@@ -105,6 +114,36 @@ fun TodayScreen(state: TodayState, onSetDay: () -> Unit) = Page {
             "${day.withoutCrateSize.plural("flavor")} not in crates left, no crate size yet",
             Modifier.padding(horizontal = 8.dp), style = Type.Small, color = Colors.InkSoft,
         )
+    }
+}
+
+/** What the Fryer still has to cook. Before a rack check there is no such number, so it says so. */
+@Composable
+private fun FryerLines(racks: Map<Cake, RackStatus>, onRackCheck: () -> Unit) {
+    Line(Color.White.copy(alpha = .17f))
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Left to cook", Modifier.weight(1f), style = Type.Heading, color = Color.White)
+        ChocoButton("Rack check", onClick = onRackCheck)
+    }
+    racks.forEach { (cake, rack) ->
+        val toCook = rack.toCook
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(cake.title, style = Type.Label, color = Color.White)
+                Text(rack.checkedAt?.let { "Checked ${it.asTime()}" } ?: "Rack not checked yet", style = Type.Small, color = Colors.OnChocoSoft)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(if (toCook == null) "?" else "${toCook.grouped()} pcs", style = Type.NumberM, color = Color.White)
+                Text(
+                    when (toCook) {
+                        null -> "${rack.leftToCoat.grouped()} left to coat"
+                        0 -> "Enough on the rack"
+                        else -> rack.screensToFry?.plural("screen") ?: "No good pieces yet"
+                    },
+                    style = Type.Small, color = Colors.OnChocoSoft,
+                )
+            }
+        }
     }
 }
 

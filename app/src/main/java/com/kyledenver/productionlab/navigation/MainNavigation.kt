@@ -54,6 +54,9 @@ import com.kyledenver.productionlab.ui.manage.StoreNotesViewModel
 import com.kyledenver.productionlab.ui.more.MoreActions
 import com.kyledenver.productionlab.ui.more.MoreScreen
 import com.kyledenver.productionlab.ui.more.MoreViewModel
+import com.kyledenver.productionlab.ui.rack.RackActions
+import com.kyledenver.productionlab.ui.rack.RackCheckScreen
+import com.kyledenver.productionlab.ui.rack.RackViewModel
 import com.kyledenver.productionlab.ui.report.ReportScreen
 import com.kyledenver.productionlab.ui.report.ReportViewModel
 import com.kyledenver.productionlab.ui.station.StationsScreen
@@ -68,6 +71,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object SetDay : NavKey
 @Serializable data object Report : NavKey
 @Serializable data object More : NavKey
+@Serializable data object RackCheck : NavKey
 @Serializable data object DailyLog : NavKey
 @Serializable data object MonthLog : NavKey
 @Serializable data class ShiftDetail(val id: Long) : NavKey
@@ -129,14 +133,14 @@ fun MainNavigation(timedInAt: Long?, storeNotes: Boolean, onLockSwitch: (Boolean
                     entry<Stations> {
                         val vm = hiltViewModel<StationsViewModel>()
                         val state by vm.state.collectAsStateWithLifecycle()
-                        state?.let { StationsScreen(it, { stack.back() }) { station -> vm.choose(station) { stack.openTab(Today) } } }
+                        state?.let { StationsScreen(it, { stack.back() }) { station -> vm.choose(station) { if (stack.getOrNull(stack.lastIndex - 1) == SetDay) stack.back() else stack.openTab(Today) } } }
                     }
                     entry<Today> {
                         val vm = hiltViewModel<TodayViewModel>()
                         val state by vm.state.collectAsStateWithLifecycle()
                         state?.let {
                             AskForTotals(it.day)
-                            TodayScreen(it) { stack.open(SetDay) }
+                            TodayScreen(it, { stack.open(SetDay) }) { stack.open(RackCheck) }
                         }
                     }
                     entry<Count> {
@@ -151,7 +155,9 @@ fun MainNavigation(timedInAt: Long?, storeNotes: Boolean, onLockSwitch: (Boolean
                         val vm = hiltViewModel<SetDayViewModel>()
                         val clearedAt by vm.clearedAt.collectAsStateWithLifecycle()
                         val day by vm.day.collectAsStateWithLifecycle()
-                        day?.let { d -> SetDayScreen(d, clearedAt, { p, n -> vm.set(d.day, p, n) }, { vm.undoClear(d) { stack.back() } }) { stack.back() } }
+                        // Shown for this station already, so Back does not open it a second time.
+                        day?.let { d -> LaunchedEffect(d.station, d.day) { setDayOpened = "${d.station} ${d.day}" } }
+                        day?.let { d -> SetDayScreen(d, clearedAt, { p, n -> vm.set(d.day, p, n) }, { vm.undoClear(d) { stack.back() } }, { stack.open(Stations) }) { stack.back() } }
                     }
                     entry<Report> {
                         val vm = hiltViewModel<ReportViewModel>()
@@ -168,6 +174,7 @@ fun MainNavigation(timedInAt: Long?, storeNotes: Boolean, onLockSwitch: (Boolean
                                     setDay = setDay,
                                     clearDay = { vm.clear(it.day, setDay) },
                                     undoClear = { vm.undoClear(it.day) { stack.openTab(Today) } },
+                                    rackCheck = { stack.open(RackCheck) },
                                     dailyLog = { stack.open(DailyLog) },
                                     products = { stack.open(Products) },
                                     station = { stack.open(Stations) },
@@ -176,6 +183,11 @@ fun MainNavigation(timedInAt: Long?, storeNotes: Boolean, onLockSwitch: (Boolean
                                 ),
                             )
                         }
+                    }
+                    entry<RackCheck> {
+                        val vm = hiltViewModel<RackViewModel>()
+                        val state by vm.state.collectAsStateWithLifecycle()
+                        state?.let { RackCheckScreen(it, vm.actions(it.coating.day)) { stack.back() } }
                     }
                     entry<DailyLog> {
                         val vm = hiltViewModel<LogViewModel>()
@@ -238,6 +250,13 @@ private fun CountViewModel.actions(day: StationDay) = CountActions(
     useSize = { row, size -> useSize(row.product.id, size) },
     removeSize = { row, size -> removeSize(row.product.id, size) },
     screenSize = { row, size -> screenSize(row.product.id, size) },
+)
+
+private fun RackViewModel.actions(day: Long) = RackActions(
+    add = { cake, good -> add(day, cake, good) },
+    undo = { cake -> undo(cake) },
+    startOver = { cake -> startOver(cake) },
+    setCake = { product, cake -> setCake(product.id, cake) },
 )
 
 private fun ProductsViewModel.actions(station: Station) = ProductActions(

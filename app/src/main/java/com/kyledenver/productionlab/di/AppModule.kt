@@ -12,6 +12,7 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.sqlite.execSQL
 import com.kyledenver.productionlab.data.StarterCatalog
 import com.kyledenver.productionlab.data.db.AppDatabase
+import com.kyledenver.productionlab.data.db.CHOCO_CAKE_SIZES
 import com.kyledenver.productionlab.data.db.PER_STORE_TO_TOTALS
 import dagger.Module
 import dagger.Provides
@@ -28,7 +29,7 @@ object AppModule {
     @Provides @Singleton
     fun database(@ApplicationContext context: Context): AppDatabase =
         Room.databaseBuilder<AppDatabase>(context, "production-lab.db")
-            .withStarterCatalog().addMigrations(PER_STORE_TO_TOTALS).build()
+            .withStarterCatalog().addMigrations(PER_STORE_TO_TOTALS, CHOCO_CAKE_SIZES).build()
 
     @Provides fun catalog(db: AppDatabase) = db.catalog()
     @Provides fun production(db: AppDatabase) = db.production()

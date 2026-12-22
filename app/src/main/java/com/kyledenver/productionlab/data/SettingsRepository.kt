@@ -8,6 +8,8 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.kyledenver.productionlab.data.db.ClearedDay
+import com.kyledenver.productionlab.data.db.RackCheck
+import com.kyledenver.productionlab.domain.Cake
 import com.kyledenver.productionlab.domain.Station
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -60,12 +62,23 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         store.edit { if (value == null) it.remove(cleared(station)) else it[cleared(station)] = json.encodeToString(value) }
     }
 
+    val racks: Flow<Map<Cake, RackCheck>> = store.data.map { it.racks() }.distinctUntilChanged()
+
+    /** One step, so two quick taps are both kept. */
+    suspend fun updateRacks(change: (Map<Cake, RackCheck>) -> Map<Cake, RackCheck>) {
+        store.edit { it[RACKS] = json.encodeToString(change(it.racks())) }
+    }
+
+    private fun Preferences.racks(): Map<Cake, RackCheck> =
+        this[RACKS]?.let { runCatching { json.decodeFromString<Map<Cake, RackCheck>>(it) }.getOrNull() }.orEmpty()
+
     /** After a restore the product ids can be different, so an older cleared day no longer fits. */
     suspend fun forgetClearedDays() { store.edit { p -> Station.entries.forEach { p.remove(cleared(it)) } } }
 
     private fun cleared(station: Station) = stringPreferencesKey("cleared_${station.name}")
 
     private companion object {
+        val RACKS = stringPreferencesKey("rack_checks")
         val json = Json { ignoreUnknownKeys = true }
         val STATION = stringPreferencesKey("station")
         val LOCK = booleanPreferencesKey("lock_enabled")

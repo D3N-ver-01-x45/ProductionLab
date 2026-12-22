@@ -4,6 +4,7 @@ import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
+import com.kyledenver.productionlab.domain.Cake
 import com.kyledenver.productionlab.domain.Station
 import kotlinx.serialization.Serializable
 
@@ -38,6 +39,8 @@ data class ProductEntity(
     val areaId: Long? = null,
     val crateSize: Int? = null,
     val piecesPerScreen: Int? = null,
+    /** Null until chosen in the app, then the starter list decides. */
+    val cake: Cake? = null,
 )
 
 @Serializable
@@ -109,7 +112,12 @@ data class ClearedDay(
     val forecast: List<ForecastEntity>,
     val entries: List<CountEntryEntity>,
     val partials: List<PartialEntity>,
+    val racks: Map<Cake, RackCheck> = emptyMap(),
 )
+
+/** The good pieces on each frying screen, tapped one by one. Kept with the settings, because it only matters today. */
+@Serializable
+data class RackCheck(val day: Long, val startedAt: Long, val updatedAt: Long, val screens: List<Int>)
 
 @Serializable
 @Entity(tableName = "shift", indices = [Index("timeIn")])

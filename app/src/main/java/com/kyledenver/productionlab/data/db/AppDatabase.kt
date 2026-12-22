@@ -14,7 +14,7 @@ import kotlinx.serialization.Serializable
         ForecastEntity::class, StoreNoteEntity::class, CountEntryEntity::class, PartialEntity::class,
         ShiftEntity::class, PresetEntity::class,
     ],
-    version = 2,
+    version = 3,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun catalog(): CatalogDao
@@ -37,6 +37,19 @@ data class BackupTables(
     val shifts: List<ShiftEntity>,
     val presets: List<PresetEntity>,
 )
+
+/** Which size of choco cake each flavor is made on, and the smidgets that were missing at both fryers. */
+val CHOCO_CAKE_SIZES = object : Migration(2, 3) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE product ADD COLUMN cake TEXT")
+        listOf("FRYING_1" to "Smidgets", "FRYING_2" to "Choco cake smidgets").forEach { (station, name) ->
+            connection.execSQL(
+                "INSERT INTO product (station, name, seasonal, hidden) SELECT '$station', '$name', 0, 0 " +
+                    "WHERE NOT EXISTS (SELECT 1 FROM product WHERE station = '$station' AND name LIKE '%smidget%')",
+            )
+        }
+    }
+}
 
 /** 0.1.0 kept the forecast per store. The rows become store notes, and their sums become the totals. */
 val PER_STORE_TO_TOTALS = object : Migration(1, 2) {

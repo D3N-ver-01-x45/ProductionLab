@@ -23,6 +23,7 @@ import com.kyledenver.productionlab.ui.asTime
 import com.kyledenver.productionlab.ui.components.GlassCard
 import com.kyledenver.productionlab.ui.components.GoldButton
 import com.kyledenver.productionlab.ui.components.InputField
+import com.kyledenver.productionlab.ui.components.LightButton
 import com.kyledenver.productionlab.ui.components.Line
 import com.kyledenver.productionlab.ui.components.PageWithBar
 import com.kyledenver.productionlab.ui.components.PrimaryButton
@@ -59,7 +60,7 @@ class SetDayViewModel @Inject constructor(private val production: ProductionRepo
 /** The first step of the day: one total per flavor, typed from the forecast sheet. */
 @Composable
 fun SetDayScreen(
-    day: StationDay, clearedAt: Long?, onSet: (Long, Int?) -> Unit, onUndoClear: () -> Unit, onDone: () -> Unit,
+    day: StationDay, clearedAt: Long?, onSet: (Long, Int?) -> Unit, onUndoClear: () -> Unit, onStation: () -> Unit, onDone: () -> Unit,
 ) = PageWithBar(
     bar = {
         Column(Modifier.weight(1f)) {
@@ -69,7 +70,10 @@ fun SetDayScreen(
         GoldButton("Set the day", enabled = day.total > 0, onClick = onDone)
     },
 ) {
-    Title("Set the", "day")
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Title("Set the", "day", Modifier.weight(1f))
+        LightButton(day.station.title, onClick = onStation)
+    }
     // Only right after clearing. Once new totals are typed, Undo clear is under More, where it asks first.
     if (clearedAt != null && day.active.isEmpty()) {
         GlassCard {
