@@ -37,26 +37,24 @@ class ProductionRepository @Inject constructor(
 
     /** Every station today, for the station list. */
     val allStations: Flow<List<StationDay>> = workday.day.flatMapLatest { day ->
-        combine(catalog.products, catalog.stores, dao.forecast(day), dao.entries(day)) { products, stores, forecast, entries ->
-            val storeIds = stores.mapTo(HashSet()) { it.id }
-            val forecastBy = forecast.filter { it.storeId in storeIds }.groupBy { it.productId }
+        combine(catalog.products, dao.forecast(day), dao.entries(day)) { products, forecast, entries ->
+            val forecastBy = forecast.associate { it.productId to it.pieces }
             val entriesBy = entries.groupBy { it.productId }
             Station.entries.map { station ->
                 val rows = products.filter { it.station == station }.mapNotNull { product ->
-                    val byStore = forecastBy[product.id].orEmpty().associate { it.storeId to it.pieces }
+                    val total = forecastBy[product.id] ?: 0
                     val counted = entriesBy[product.id].orEmpty().map { it.toDomain() }
                     // A hidden product still shows on a day it was already used.
-                    if (product.hidden && byStore.isEmpty() && counted.isEmpty()) return@mapNotNull null
+                    if (product.hidden && total == 0 && counted.isEmpty()) return@mapNotNull null
                     ProductDay(
                         product = product,
-                        progress = CountingRules.progress(byStore.values.sum(), counted, product.crateSize),
-                        byStore = byStore,
+                        progress = CountingRules.progress(total, counted, product.crateSize),
                         lastEntry = CountingRules.lastUndoable(counted),
                     )
                 }
                 val ids = rows.mapTo(HashSet()) { it.product.id }
                 StationDay(
-                    station, day, stores, rows,
+                    station, day, rows,
                     moments = entries.filter { it.productId in ids }.map { CountMoment(it.createdAt, it.pieces) },
                 )
             }
@@ -73,9 +71,9 @@ class ProductionRepository @Inject constructor(
         .flatMapLatest { (day, station) -> dao.partials(day, station) }
         .map { rows -> rows.map { Partial(it.id, it.savedAt, it.done, it.total) } }
 
-    suspend fun setForecast(day: Long, productId: Long, storeId: Long, pieces: Int?) {
-        if (pieces == null || pieces == 0) dao.clearForecast(day, productId, storeId)
-        else dao.putForecast(ForecastEntity(day, productId, storeId, pieces))
+    suspend fun setForecast(day: Long, productId: Long, pieces: Int?) {
+        if (pieces == null || pieces == 0) dao.clearForecast(day, productId)
+        else dao.putForecast(ForecastEntity(day, productId, pieces))
     }
 
     suspend fun addCrate(day: Long, productId: Long, crateSize: Int) = add(day, productId, crateSize, isCrate = true)

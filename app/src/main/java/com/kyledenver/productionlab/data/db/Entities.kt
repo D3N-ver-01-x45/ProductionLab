@@ -48,9 +48,20 @@ data class ProductEntity(
 )
 data class CrateSizeEntity(val productId: Long, val pieces: Int)
 
+/** The forecast: one total per flavor per day. Every percent and crate number starts from this. */
 @Serializable
 @Entity(
     tableName = "forecast",
+    primaryKeys = ["day", "productId"],
+    foreignKeys = [ForeignKey(ProductEntity::class, ["id"], ["productId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("productId")],
+)
+data class ForecastEntity(val day: Long, val productId: Long, val pieces: Int)
+
+/** What each store ordered, kept for documentation only. Nothing is calculated from it. */
+@Serializable
+@Entity(
+    tableName = "store_note",
     primaryKeys = ["day", "productId", "storeId"],
     foreignKeys = [
         ForeignKey(ProductEntity::class, ["id"], ["productId"], onDelete = ForeignKey.CASCADE),
@@ -58,7 +69,7 @@ data class CrateSizeEntity(val productId: Long, val pieces: Int)
     ],
     indices = [Index("productId"), Index("storeId")],
 )
-data class ForecastEntity(val day: Long, val productId: Long, val storeId: Long, val pieces: Int)
+data class StoreNoteEntity(val day: Long, val productId: Long, val storeId: Long, val pieces: Int)
 
 @Serializable
 @Entity(

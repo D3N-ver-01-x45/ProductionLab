@@ -3,6 +3,7 @@ package com.kyledenver.productionlab.data
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kyledenver.productionlab.R
 import com.kyledenver.productionlab.TestApp
+import com.kyledenver.productionlab.data.db.StoreNoteEntity
 import com.kyledenver.productionlab.domain.Station
 import com.kyledenver.productionlab.domain.StationDay
 import java.io.ByteArrayInputStream
@@ -33,12 +34,7 @@ class RepositoriesTest {
     private suspend fun id(name: String) = app.catalog.products.first().first { it.name == name }.id
     private suspend fun butternut() = today().products.first { it.product.name == "Smidgets Choco Butternut" }
 
-    private suspend fun twoStores(): List<Long> {
-        app.settings.setStation(Station.COATING)
-        app.catalog.saveStore(null, "Store 1", "")
-        app.catalog.saveStore(null, "Store 2", "Catanduanes")
-        return app.catalog.stores.first().map { it.id }
-    }
+    private suspend fun atCoating() = app.settings.setStation(Station.COATING)
 
     @Test fun `new app has the nine coating products and every photo exists`() = runBlocking {
         val products = app.catalog.products.first()
@@ -49,22 +45,45 @@ class RepositoriesTest {
         assertEquals(listOf(300, 400), products.first { it.name == "Smidgets Choco Butternut" }.crateSizes)
     }
 
-    @Test fun `forecast adds the stores`() = runBlocking {
-        val (one, two) = twoStores()
+    @Test fun `one total per flavor makes the station total, and a second value replaces the first`() = runBlocking {
+        atCoating()
         val day = today().day
-        val product = id("Butternut Funbites")
-        app.production.setForecast(day, product, one, 236)
-        app.production.setForecast(day, product, two, 678)
-        assertEquals(914, today().total)
-        app.production.setForecast(day, product, two, null)
-        assertEquals(236, today().total)
+        app.production.setForecast(day, id("Butternut Funbites"), 914)
+        app.production.setForecast(day, id("Choco Glaze"), 86)
+        assertEquals(1_000, today().total)
+        app.production.setForecast(day, id("Butternut Funbites"), 700)
+        assertEquals(786, today().total)
+        app.production.setForecast(day, id("Butternut Funbites"), null)
+        assertEquals(86, today().total)
+    }
+
+    @Test fun `store notes never change the numbers`() = runBlocking {
+        atCoating()
+        val product = id("Choco Glaze")
+        app.production.setForecast(today().day, product, 500)
+        app.catalog.saveStore(null, "Store 1", "")
+        app.db.backup().putStoreNotes(listOf(StoreNoteEntity(today().day, product, app.catalog.stores.first().single().id, 9_999)))
+        assertEquals(500, today().total)
+    }
+
+    @Test fun `undo finds the newest tap of any flavor`() = runBlocking {
+        atCoating()
+        val day = today().day
+        app.production.addCrate(day, id("Smidgets Choco Butternut"), 300)
+        app.production.addCrate(day, id("Choco Glaze"), 25)
+        assertEquals("Choco Glaze", today().lastTapped!!.product.name)
+        app.production.undo(day, today().lastTapped!!.product.id)
+        assertEquals("Smidgets Choco Butternut", today().lastTapped!!.product.name)
+        app.production.undo(day, today().lastTapped!!.product.id)
+        assertNull(today().lastTapped)
+        assertEquals(0, today().done)
     }
 
     @Test fun `count, mixed sizes and undo`() = runBlocking {
-        val (one) = twoStores()
+        atCoating()
         val day = today().day
         val product = id("Smidgets Choco Butternut")
-        app.production.setForecast(day, product, one, 5_200)
+        app.production.setForecast(day, product, 5_200)
         repeat(6) { app.production.addCrate(day, product, 300) }
         assertEquals(1_800, butternut().progress.done)
         assertEquals(34, butternut().progress.percent)
@@ -79,7 +98,7 @@ class RepositoriesTest {
     }
 
     @Test fun `many taps at once are all counted, and fast undo removes each once`() = runBlocking {
-        twoStores()
+        atCoating()
         val day = today().day
         val product = id("Choco Glaze")
         List(40) { async(kotlinx.coroutines.Dispatchers.IO) { app.production.addCrate(day, product, 25) } }.awaitAll()
@@ -89,7 +108,7 @@ class RepositoriesTest {
     }
 
     @Test fun `changing the crate size later does not change what was counted`() = runBlocking {
-        twoStores()
+        atCoating()
         val product = id("Smidgets Choco Butternut")
         app.production.addCrate(today().day, product, 300)
         app.catalog.useCrateSize(product, 400)
@@ -100,7 +119,7 @@ class RepositoriesTest {
     }
 
     @Test fun `saved partial does not change with later taps`() = runBlocking {
-        twoStores()
+        atCoating()
         val product = id("Choco Glaze")
         app.production.addLoose(today().day, product, 100)
         app.production.savePartial(today(), "summary")
@@ -111,7 +130,7 @@ class RepositoriesTest {
 
     @Test fun `night shift keeps its day after midnight, a normal day starts fresh`() = runBlocking {
         app.clock.set("2027-01-05T22:00:00+08:00")
-        twoStores()
+        atCoating()
         app.shifts.timeIn()
         val start = today().day
         app.production.addLoose(start, id("Choco Glaze"), 10)
@@ -145,7 +164,7 @@ class RepositoriesTest {
     }
 
     @Test fun `hidden product keeps today's numbers, preset brings it back`() = runBlocking {
-        twoStores()
+        atCoating()
         val product = id("Choco Glaze")
         app.catalog.savePreset(Station.COATING, "Regular")
         app.catalog.setHidden(product, true)
@@ -168,11 +187,11 @@ class RepositoriesTest {
     }
 
     @Test fun `backup brings everything back`() = runBlocking {
-        val (one) = twoStores()
+        atCoating()
         val product = id("Choco Glaze")
         app.photos.write("mine.jpg", byteArrayOf(1, 2, 3))
         app.catalog.addProduct(NewProduct("Mine", setOf(Station.COATING), "file:mine.jpg", false, null, null))
-        app.production.setForecast(today().day, product, one, 500)
+        app.production.setForecast(today().day, product, 500)
         app.production.addLoose(today().day, product, 120)
         app.production.undo(today().day, product)
         app.production.addLoose(today().day, product, 90)
@@ -196,5 +215,20 @@ class RepositoriesTest {
             }
         }
         assertEquals(before, app.db.backup().export())
+    }
+
+    @Test fun `a backup from 0_1_0 gets its totals from the stores`() = runBlocking {
+        atCoating()
+        val product = id("Choco Glaze")
+        val old = """{"app":"ProductionLab","format":1,"savedAt":0,"tables":{"areas":[],
+            "stores":[{"id":1,"name":"A"},{"id":2,"name":"B"},{"id":3,"name":"Gone","hidden":true}],
+            "products":[{"id":$product,"station":"COATING","name":"Choco Glaze"}],"crateSizes":[],
+            "forecast":[{"day":${today().day},"productId":$product,"storeId":1,"pieces":236},
+                {"day":${today().day},"productId":$product,"storeId":2,"pieces":678},
+                {"day":${today().day},"productId":$product,"storeId":3,"pieces":50}],
+            "entries":[],"partials":[],"shifts":[],"presets":[]}}"""
+        app.backup.restore(ByteArrayInputStream(old.toByteArray()))
+        assertEquals(914, today().total)
+        assertEquals(3, app.db.backup().storeNotes().size)
     }
 }

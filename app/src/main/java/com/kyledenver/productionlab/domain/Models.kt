@@ -30,8 +30,6 @@ data class Store(val id: Long, val name: String, val areaId: Long?, val areaName
 data class ProductDay(
     val product: Product,
     val progress: Progress,
-    /** Pieces ordered, by store id. */
-    val byStore: Map<Long, Int>,
     val lastEntry: CountEntry?,
 )
 
@@ -41,7 +39,6 @@ data class CountMoment(val at: Long, val pieces: Int)
 data class StationDay(
     val station: Station,
     val day: Long,
-    val stores: List<Store>,
     val products: List<ProductDay>,
     val moments: List<CountMoment>,
 ) {
@@ -50,6 +47,9 @@ data class StationDay(
     val percent: Int = CountingRules.percent(done, total)
     val cratesUsed: Int = products.sumOf { it.progress.cratesUsed }
     val cratesLeft: Int = products.sumOf { it.progress.cratesLeft ?: 0 }
+
+    /** The flavor of the newest tap that can still be undone. */
+    val lastTapped: ProductDay? = products.filter { it.lastEntry != null }.maxByOrNull { it.lastEntry!!.id }
 
     /** Products with pieces still to pack but no crate size, so [cratesLeft] leaves them out. */
     val withoutCrateSize: Int = products.count { it.progress.cratesLeft == null && it.progress.remaining > 0 }

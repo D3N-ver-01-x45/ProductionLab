@@ -109,7 +109,7 @@ fun TodayScreen(state: TodayState, onMenu: () -> Unit, onForecast: () -> Unit, o
     }
 
     if (day.total == 0) {
-        EmptyNote("No forecast for today yet", "Type in what each store ordered and the app adds it up.", "Enter forecast", onForecast)
+        EmptyNote("No forecast for today yet", "Type one total for each flavor.", "Enter forecast", onForecast)
     }
 
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

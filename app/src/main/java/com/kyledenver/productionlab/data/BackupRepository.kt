@@ -3,6 +3,7 @@ package com.kyledenver.productionlab.data
 import android.util.Base64
 import com.kyledenver.productionlab.data.db.BackupDao
 import com.kyledenver.productionlab.data.db.BackupTables
+import com.kyledenver.productionlab.data.db.ForecastEntity
 import java.io.InputStream
 import java.io.OutputStream
 import java.time.Clock
@@ -27,7 +28,7 @@ data class BackupFile(
 ) {
     companion object {
         const val APP = "ProductionLab"
-        const val FORMAT = 1
+        const val FORMAT = 2
     }
 }
 
@@ -61,7 +62,16 @@ class BackupRepository @Inject constructor(
         }
         if (backup.app != BackupFile.APP || backup.format > BackupFile.FORMAT) throw NotABackupException()
         val pictures = backup.photos.mapValues { Base64.decode(it.value, Base64.NO_WRAP) }
-        dao.replaceAll(backup.tables)
+        dao.replaceAll(if (backup.format == 1) backup.tables.withTotals() else backup.tables)
         pictures.forEach { (name, bytes) -> photos.write(name, bytes) }
+    }
+
+    /** A 0.1.0 backup only has numbers per store, so the totals are added up here. */
+    private fun BackupTables.withTotals(): BackupTables {
+        val shown = stores.filterNot { it.hidden }.mapTo(HashSet()) { it.id }
+        return copy(
+            forecast = storeNotes.filter { it.storeId in shown }.groupBy { it.day to it.productId }
+                .map { (key, rows) -> ForecastEntity(key.first, key.second, rows.sumOf { it.pieces }) },
+        )
     }
 }

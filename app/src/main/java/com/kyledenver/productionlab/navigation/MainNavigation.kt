@@ -145,7 +145,7 @@ fun MainNavigation(askTimeIn: Boolean, stationChosen: Boolean, askOnNewDay: susp
                 entry<Forecast> {
                     val vm = hiltViewModel<ForecastViewModel>()
                     val day by vm.day.collectAsStateWithLifecycle()
-                    day?.let { d -> ForecastScreen(d, { p, s, n -> vm.set(d.day, p, s, n) }, openMenu) { stack.add(Stores) } }
+                    day?.let { d -> ForecastScreen(d, { p, n -> vm.set(d.day, p, n) }, openMenu) }
                 }
                 entry<Crates> {
                     val vm = hiltViewModel<CountViewModel>()

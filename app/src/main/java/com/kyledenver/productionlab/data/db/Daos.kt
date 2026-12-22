@@ -38,8 +38,8 @@ interface CatalogDao {
 interface ProductionDao {
     @Query("SELECT * FROM forecast WHERE day = :day") fun forecast(day: Long): Flow<List<ForecastEntity>>
     @Upsert suspend fun putForecast(row: ForecastEntity)
-    @Query("DELETE FROM forecast WHERE day = :day AND productId = :productId AND storeId = :storeId")
-    suspend fun clearForecast(day: Long, productId: Long, storeId: Long)
+    @Query("DELETE FROM forecast WHERE day = :day AND productId = :productId")
+    suspend fun clearForecast(day: Long, productId: Long)
 
     @Query("SELECT * FROM count_entry WHERE day = :day ORDER BY id") fun entries(day: Long): Flow<List<CountEntryEntity>>
     @Query("SELECT * FROM count_entry WHERE day = :day AND productId = :productId ORDER BY id")
@@ -68,6 +68,7 @@ interface BackupDao {
     @Query("SELECT * FROM product") suspend fun products(): List<ProductEntity>
     @Query("SELECT * FROM crate_size") suspend fun crateSizes(): List<CrateSizeEntity>
     @Query("SELECT * FROM forecast") suspend fun forecast(): List<ForecastEntity>
+    @Query("SELECT * FROM store_note") suspend fun storeNotes(): List<StoreNoteEntity>
     @Query("SELECT * FROM count_entry") suspend fun entries(): List<CountEntryEntity>
     @Query("SELECT * FROM partial") suspend fun partials(): List<PartialEntity>
     @Query("SELECT * FROM shift") suspend fun shifts(): List<ShiftEntity>
@@ -78,6 +79,7 @@ interface BackupDao {
     @Insert suspend fun putProducts(rows: List<ProductEntity>)
     @Insert suspend fun putCrateSizes(rows: List<CrateSizeEntity>)
     @Insert suspend fun putForecast(rows: List<ForecastEntity>)
+    @Insert suspend fun putStoreNotes(rows: List<StoreNoteEntity>)
     @Insert suspend fun putEntries(rows: List<CountEntryEntity>)
     @Insert suspend fun putPartials(rows: List<PartialEntity>)
     @Insert suspend fun putShifts(rows: List<ShiftEntity>)
@@ -85,6 +87,7 @@ interface BackupDao {
 
     @Query("DELETE FROM count_entry") suspend fun clearEntries()
     @Query("DELETE FROM forecast") suspend fun clearForecast()
+    @Query("DELETE FROM store_note") suspend fun clearStoreNotes()
     @Query("DELETE FROM crate_size") suspend fun clearCrateSizes()
     @Query("DELETE FROM product") suspend fun clearProducts()
     @Query("DELETE FROM store") suspend fun clearStores()
@@ -96,16 +99,17 @@ interface BackupDao {
     /** One consistent snapshot, even if a tap lands while it is read. */
     @Transaction
     suspend fun export() = BackupTables(
-        areas(), stores(), products(), crateSizes(), forecast(), entries(), partials(), shifts(), presets(),
+        areas(), stores(), products(), crateSizes(), forecast(), storeNotes(), entries(), partials(), shifts(), presets(),
     )
 
     /** All or nothing: if any row is refused, the old data stays. */
     @Transaction
     suspend fun replaceAll(tables: BackupTables) {
-        clearEntries(); clearForecast(); clearCrateSizes(); clearProducts(); clearStores(); clearAreas()
+        clearEntries(); clearForecast(); clearStoreNotes(); clearCrateSizes(); clearProducts(); clearStores(); clearAreas()
         clearPartials(); clearShifts(); clearPresets()
         putAreas(tables.areas); putStores(tables.stores); putProducts(tables.products)
-        putCrateSizes(tables.crateSizes); putForecast(tables.forecast); putEntries(tables.entries)
+        putCrateSizes(tables.crateSizes); putForecast(tables.forecast); putStoreNotes(tables.storeNotes)
+        putEntries(tables.entries)
         putPartials(tables.partials); putShifts(tables.shifts); putPresets(tables.presets)
     }
 }
