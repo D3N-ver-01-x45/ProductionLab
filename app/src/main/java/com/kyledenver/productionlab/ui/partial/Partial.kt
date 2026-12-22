@@ -30,17 +30,17 @@ import com.kyledenver.productionlab.domain.Partial
 import com.kyledenver.productionlab.domain.StationDay
 import com.kyledenver.productionlab.ui.asClock
 import com.kyledenver.productionlab.ui.asTime
+import com.kyledenver.productionlab.ui.components.BackTitle
+import com.kyledenver.productionlab.ui.components.ChocoCard
 import com.kyledenver.productionlab.ui.components.GlassCard
 import com.kyledenver.productionlab.ui.components.LightButton
 import com.kyledenver.productionlab.ui.components.Line
 import com.kyledenver.productionlab.ui.components.Page
-import com.kyledenver.productionlab.ui.components.ChocoCard
 import com.kyledenver.productionlab.ui.components.PrimaryButton
 import com.kyledenver.productionlab.ui.components.ProductRow
 import com.kyledenver.productionlab.ui.components.RollingNumber
 import com.kyledenver.productionlab.ui.components.TapField
 import com.kyledenver.productionlab.ui.components.TimeDialog
-import com.kyledenver.productionlab.ui.components.TitleBar
 import com.kyledenver.productionlab.ui.grouped
 import com.kyledenver.productionlab.ui.partialSummary
 import com.kyledenver.productionlab.ui.theme.Colors
@@ -72,7 +72,7 @@ class PartialViewModel @Inject constructor(
 }
 
 @Composable
-fun PartialScreen(state: PartialState, onSave: () -> Unit, onTruck: (Int) -> Unit, onMenu: () -> Unit) = Page {
+fun PartialScreen(state: PartialState, onSave: () -> Unit, onTruck: (Int) -> Unit, onBack: () -> Unit) = Page {
     val day = state.day
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
@@ -82,7 +82,7 @@ fun PartialScreen(state: PartialState, onSave: () -> Unit, onTruck: (Int) -> Uni
     LaunchedEffect(copied) { if (copied) { delay(2_500); copied = false } }
     LaunchedEffect(justSaved) { if (justSaved) { delay(2_500); justSaved = false } }
 
-    TitleBar("Partial", "report", onMenu)
+    BackTitle("Partial", "report", onBack)
     ChocoCard {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
             Column {

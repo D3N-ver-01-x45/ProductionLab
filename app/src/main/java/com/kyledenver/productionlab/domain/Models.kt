@@ -48,6 +48,9 @@ data class StationDay(
     val cratesUsed: Int = products.sumOf { it.progress.cratesUsed }
     val cratesLeft: Int = products.sumOf { it.progress.cratesLeft ?: 0 }
 
+    /** Flavors on today's sheet, plus any that were counted anyway. */
+    val active: List<ProductDay> = products.filter { it.progress.forecast > 0 || it.lastEntry != null }
+
     /** The flavor of the newest tap that can still be undone. */
     val lastTapped: ProductDay? = products.filter { it.lastEntry != null }.maxByOrNull { it.lastEntry!!.id }
 

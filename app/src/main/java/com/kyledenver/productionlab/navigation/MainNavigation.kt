@@ -16,8 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -26,8 +26,8 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.kyledenver.productionlab.R
+import com.kyledenver.productionlab.domain.StationDay
 import com.kyledenver.productionlab.ui.components.Backdrop
-import com.kyledenver.productionlab.ui.components.FloatingMenu
 import com.kyledenver.productionlab.ui.components.MenuItem
 import com.kyledenver.productionlab.ui.components.MenuSheet
 import com.kyledenver.productionlab.ui.count.CountActions
@@ -53,14 +53,11 @@ import com.kyledenver.productionlab.ui.partial.PartialScreen
 import com.kyledenver.productionlab.ui.partial.PartialViewModel
 import com.kyledenver.productionlab.ui.station.StationsScreen
 import com.kyledenver.productionlab.ui.station.StationsViewModel
-import com.kyledenver.productionlab.ui.today.TodayScreen
-import com.kyledenver.productionlab.ui.today.TodayViewModel
 import kotlinx.serialization.Serializable
 
 @Serializable data object StartShift : NavKey
 @Serializable data object Stations : NavKey
-@Serializable data object Today : NavKey
-@Serializable data class Count(val productId: Long? = null) : NavKey
+@Serializable data object Count : NavKey
 @Serializable data object SetDay : NavKey
 @Serializable data object Crates : NavKey
 @Serializable data object PartialReport : NavKey
@@ -72,33 +69,17 @@ import kotlinx.serialization.Serializable
 @Serializable data object Presets : NavKey
 @Serializable data object LockBackup : NavKey
 
-private fun tabOf(key: NavKey?): Int? = when (key) {
-    Today -> 0
-    is Count -> 1
-    Crates -> 3
-    PartialReport -> 4
-    else -> null
-}
-
-/** Today stays at the bottom, so Back from any tab leads there first. */
-private fun NavBackStack<NavKey>.openTab(key: NavKey) {
-    if (lastOrNull() == key) return
-    if (firstOrNull() != Today) add(0, Today)
-    while (size > 2) removeAt(lastIndex)
-    when {
-        key == Today -> back()
-        size == 1 -> add(key)
-        else -> this[1] = key
-    }
-}
-
 private fun NavBackStack<NavKey>.back() { if (size > 1) removeAt(lastIndex) }
+
+/** A second quick tap must not open the same screen twice. */
+private fun NavBackStack<NavKey>.open(key: NavKey) { if (lastOrNull() != key) add(key) }
 
 @Composable
 fun MainNavigation(askTimeIn: Boolean, stationChosen: Boolean, askOnNewDay: suspend () -> Boolean, onLockSwitch: (Boolean, () -> Unit) -> Unit) {
-    val afterStart: NavKey = if (stationChosen) Today else Stations
+    val afterStart: NavKey = if (stationChosen) Count else Stations
     val stack = rememberNavBackStack(if (askTimeIn) StartShift else afterStart)
     var menu by rememberSaveable { mutableStateOf(false) }
+    var setDayOpened by rememberSaveable { mutableStateOf("") }
     val openMenu = { menu = true }
     val current = stack.lastOrNull()
 
@@ -129,32 +110,35 @@ fun MainNavigation(askTimeIn: Boolean, stationChosen: Boolean, askOnNewDay: susp
                 entry<Stations> {
                     val vm = hiltViewModel<StationsViewModel>()
                     val state by vm.state.collectAsStateWithLifecycle()
-                    state?.let { StationsScreen(it) { station -> vm.choose(station) { replace(Today) } } }
+                    state?.let { StationsScreen(it) { station -> vm.choose(station) { replace(Count) } } }
                 }
-                entry<Today> {
-                    val vm = hiltViewModel<TodayViewModel>()
-                    val state by vm.state.collectAsStateWithLifecycle()
-                    state?.let { TodayScreen(it, openMenu, { stack.openTab(SetDay) }, { id -> stack.openTab(Count(id)) }) }
-                }
-                entry<Count> { key ->
+                entry<Count> {
                     val vm = hiltViewModel<CountViewModel>()
                     val day by vm.day.collectAsStateWithLifecycle()
-                    day?.let { CountScreen(it, key.productId, vm.actions(it.day), openMenu) { stack.add(AddProduct) } }
+                    day?.let { d ->
+                        val unset = d.products.isNotEmpty() && d.active.isEmpty()
+                        LaunchedEffect(unset, d.station, d.day) {
+                            // Opens by itself once per station and day. After Back, the note on Count leads there.
+                            val now = "${d.station} ${d.day}"
+                            if (unset && setDayOpened != now) { setDayOpened = now; stack.open(SetDay) }
+                        }
+                        CountScreen(d, vm.actions(d), openMenu, { stack.open(PartialReport) }, { stack.open(SetDay) }, { stack.open(AddProduct) })
+                    }
                 }
                 entry<SetDay> {
                     val vm = hiltViewModel<SetDayViewModel>()
                     val day by vm.day.collectAsStateWithLifecycle()
-                    day?.let { d -> SetDayScreen(d, { p, n -> vm.set(d.day, p, n) }) { stack.openTab(Count()) } }
+                    day?.let { d -> SetDayScreen(d, { p, n -> vm.set(d.day, p, n) }) { stack.back() } }
                 }
                 entry<Crates> {
                     val vm = hiltViewModel<CountViewModel>()
                     val day by vm.day.collectAsStateWithLifecycle()
-                    day?.let { CratesScreen(it, vm.actions(it.day), openMenu) }
+                    day?.let { CratesScreen(it, vm.actions(it)) { stack.back() } }
                 }
                 entry<PartialReport> {
                     val vm = hiltViewModel<PartialViewModel>()
                     val state by vm.state.collectAsStateWithLifecycle()
-                    state?.let { PartialScreen(it, { vm.save(it.day) }, { minute -> vm.truck(minute) }, openMenu) }
+                    state?.let { PartialScreen(it, { vm.save(it.day) }, { minute -> vm.truck(minute) }) { stack.back() } }
                 }
                 entry<DailyLog> {
                     val vm = hiltViewModel<LogViewModel>()
@@ -210,30 +194,28 @@ fun MainNavigation(askTimeIn: Boolean, stationChosen: Boolean, askOnNewDay: susp
                 }
             },
         )
-        tabOf(current)?.let { selected ->
-            FloatingMenu(selected) { stack.openTab(listOf(Today, Count(), SetDay, Crates, PartialReport)[it]) }
-        }
     }
 
     if (menu) {
         MenuSheet(
             listOf(
-                MenuItem(R.drawable.ic_clock, "Daily log", "Time in, time out, overtime") { stack.add(DailyLog) },
-                MenuItem(R.drawable.ic_count, "Add a product", "Seasonal or small batch") { stack.add(AddProduct) },
-                MenuItem(R.drawable.ic_partial, "Stores and areas", "Store names, area-only flavors") { stack.add(Stores) },
-                MenuItem(R.drawable.ic_crates, "Crate sizes", "Pieces per crate and per screen") { stack.openTab(Crates) },
-                MenuItem(R.drawable.ic_settings, "Presets and products", "Saved setups, hide seasonal products") { stack.add(Presets) },
-                MenuItem(R.drawable.ic_lock, "Lock and backup", "Phone lock, backup file") { stack.add(LockBackup) },
-                MenuItem(R.drawable.ic_today, "Change station", "Coating, Baking, Filling and more") { stack.add(Stations) },
+                MenuItem(R.drawable.ic_forecast, "Today's totals", "Change the numbers from the sheet") { stack.open(SetDay) },
+                MenuItem(R.drawable.ic_clock, "Daily log", "Time in, time out, overtime") { stack.open(DailyLog) },
+                MenuItem(R.drawable.ic_count, "Add a product", "Seasonal or small batch") { stack.open(AddProduct) },
+                MenuItem(R.drawable.ic_partial, "Stores and areas", "Store names, area-only flavors") { stack.open(Stores) },
+                MenuItem(R.drawable.ic_crates, "Crate sizes", "Pieces per crate and per screen") { stack.open(Crates) },
+                MenuItem(R.drawable.ic_settings, "Presets and products", "Saved setups, hide seasonal products") { stack.open(Presets) },
+                MenuItem(R.drawable.ic_lock, "Lock and backup", "Phone lock, backup file") { stack.open(LockBackup) },
+                MenuItem(R.drawable.ic_today, "Change station", "Coating, Baking, Filling and more") { stack.open(Stations) },
             ),
         ) { menu = false }
     }
 }
 
-private fun CountViewModel.actions(day: Long) = CountActions(
-    crate = { row, size -> crate(day, row.product.id, size) },
-    loose = { row, pieces -> loose(day, row.product.id, pieces) },
-    undo = { row -> undo(day, row.product.id) },
+private fun CountViewModel.actions(day: StationDay) = CountActions(
+    crate = { row, size -> crate(day.day, row.product.id, size) },
+    loose = { row, pieces -> loose(day.day, row.product.id, pieces) },
+    undo = { undo(day) },
     useSize = { row, size -> useSize(row.product.id, size) },
     removeSize = { row, size -> removeSize(row.product.id, size) },
     screenSize = { row, size -> screenSize(row.product.id, size) },

@@ -42,8 +42,8 @@ interface ProductionDao {
     suspend fun clearForecast(day: Long, productId: Long)
 
     @Query("SELECT * FROM count_entry WHERE day = :day ORDER BY id") fun entries(day: Long): Flow<List<CountEntryEntity>>
-    @Query("SELECT * FROM count_entry WHERE day = :day AND productId = :productId ORDER BY id")
-    suspend fun entriesOf(day: Long, productId: Long): List<CountEntryEntity>
+    @Query("SELECT * FROM count_entry WHERE day = :day AND productId IN (:products) ORDER BY id")
+    suspend fun entriesOf(day: Long, products: Set<Long>): List<CountEntryEntity>
     @Insert suspend fun insertEntry(entry: CountEntryEntity)
 
     @Query("SELECT * FROM partial WHERE day = :day AND station = :station ORDER BY savedAt DESC")

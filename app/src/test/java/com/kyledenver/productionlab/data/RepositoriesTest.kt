@@ -72,9 +72,9 @@ class RepositoriesTest {
         app.production.addCrate(day, id("Smidgets Choco Butternut"), 300)
         app.production.addCrate(day, id("Choco Glaze"), 25)
         assertEquals("Choco Glaze", today().lastTapped!!.product.name)
-        app.production.undo(day, today().lastTapped!!.product.id)
+        app.production.undo(day, today().products.mapTo(HashSet()) { it.product.id })
         assertEquals("Smidgets Choco Butternut", today().lastTapped!!.product.name)
-        app.production.undo(day, today().lastTapped!!.product.id)
+        app.production.undo(day, today().products.mapTo(HashSet()) { it.product.id })
         assertNull(today().lastTapped)
         assertEquals(0, today().done)
     }
@@ -89,10 +89,10 @@ class RepositoriesTest {
         assertEquals(34, butternut().progress.percent)
         assertEquals(12, butternut().progress.cratesLeft)
         app.production.addCrate(day, product, 400)
-        app.production.undo(day, product)
-        app.production.undo(day, product)
+        app.production.undo(day, setOf(product))
+        app.production.undo(day, setOf(product))
         assertEquals(1_500, butternut().progress.done)
-        repeat(9) { app.production.undo(day, product) }
+        repeat(9) { app.production.undo(day, setOf(product)) }
         assertEquals(0, butternut().progress.done)
         assertNull(butternut().lastEntry)
     }
@@ -103,7 +103,7 @@ class RepositoriesTest {
         val product = id("Choco Glaze")
         List(40) { async(kotlinx.coroutines.Dispatchers.IO) { app.production.addCrate(day, product, 25) } }.awaitAll()
         assertEquals(1_000, today().done)
-        List(10) { async(kotlinx.coroutines.Dispatchers.IO) { app.production.undo(day, product) } }.awaitAll()
+        List(10) { async(kotlinx.coroutines.Dispatchers.IO) { app.production.undo(day, setOf(product)) } }.awaitAll()
         assertEquals(750, today().done)
     }
 
@@ -193,7 +193,7 @@ class RepositoriesTest {
         app.catalog.addProduct(NewProduct("Mine", setOf(Station.COATING), "file:mine.jpg", false, null, null))
         app.production.setForecast(today().day, product, 500)
         app.production.addLoose(today().day, product, 120)
-        app.production.undo(today().day, product)
+        app.production.undo(today().day, setOf(product))
         app.production.addLoose(today().day, product, 90)
         app.shifts.timeIn()
         val before = app.db.backup().export()

@@ -23,15 +23,14 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -100,9 +99,9 @@ val FieldShape = RoundedCornerShape(16.dp)
 private val ChocoBrush = Brush.linearGradient(listOf(Color(0xFF5A3022), Color(0xFF2A130E)))
 private val ChocoLightBrush = Brush.linearGradient(listOf(Color(0xFF7A4530), Color(0xFF4A271C)))
 
-/** Scrolling page used by every screen. [bottom] leaves room for the floating menu. */
+/** Scrolling page used by every screen. */
 @Composable
-fun Page(bottom: Dp = 112.dp, content: @Composable ColumnScope.() -> Unit) {
+fun Page(bottom: Dp = 24.dp, content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxWidth().fillMaxHeight().imePadding().verticalScroll(rememberScrollState())
             .statusBarsPadding().navigationBarsPadding()
@@ -111,6 +110,16 @@ fun Page(bottom: Dp = 112.dp, content: @Composable ColumnScope.() -> Unit) {
         content = content,
     )
 }
+
+/** A page with a dark bar under it. The bar is below the list, not over it, so it never covers a row or a field. */
+@Composable
+fun PageWithBar(bar: @Composable RowScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) =
+    Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
+        Box(Modifier.weight(1f)) { Page(bottom = 12.dp, content) }
+        ChocoCard(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically, bar)
+        }
+    }
 
 @Composable
 fun Title(plain: String, accent: String, modifier: Modifier = Modifier) {
@@ -171,7 +180,7 @@ fun ChocoCard(modifier: Modifier = Modifier, gap: Dp = 10.dp, content: @Composab
 )
 
 @Composable
-private fun Modifier.pressable(enabled: Boolean, onClick: () -> Unit): Modifier {
+fun Modifier.pressable(enabled: Boolean, onClick: () -> Unit): Modifier {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) .96f else 1f, spring(Spring.DampingRatioMediumBouncy), label = "press")
@@ -181,6 +190,11 @@ private fun Modifier.pressable(enabled: Boolean, onClick: () -> Unit): Modifier 
 @Composable
 fun GoldButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) =
     PillButton(text, Colors.Khaki, Colors.Ink, modifier, enabled, onClick)
+
+/** For use on a dark card. */
+@Composable
+fun ChocoButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) =
+    PillButton(text, Colors.ChocoLight, Color.White, modifier, enabled, onClick)
 
 @Composable
 fun PrimaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) =
@@ -269,13 +283,19 @@ fun <T> Segments(options: List<T>, selected: T?, label: (T) -> String, modifier:
 }
 
 @Composable
-fun ProgressBar(fraction: Float, modifier: Modifier = Modifier, height: Dp = 10.dp) {
+fun ProgressBar(
+    fraction: Float,
+    modifier: Modifier = Modifier,
+    height: Dp = 10.dp,
+    color: Color = Colors.Khaki,
+    track: Color = Colors.Wood.copy(alpha = .14f),
+) {
     val shown by animateFloatAsState(fraction.coerceIn(0f, 1f), spring(stiffness = Spring.StiffnessLow), label = "progress")
     Canvas(modifier.fillMaxWidth().height(height).clip(CircleShape)) {
-        drawRect(Colors.Wood.copy(alpha = .14f))
+        drawRect(track)
         if (shown > 0f) {
             drawRoundRect(
-                Brush.horizontalGradient(listOf(Color(0xFFB98A3F), Colors.Khaki)),
+                color,
                 size = size.copy(width = (size.width * shown).coerceAtLeast(size.height)),
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2),
             )
@@ -439,46 +459,6 @@ fun TapField(label: String?, value: String, modifier: Modifier = Modifier, onCli
 ) {
     if (label != null) Text(label, style = Type.Small, color = Colors.InkSoft)
     Text(value, style = Type.Label)
-}
-
-data class Tab(val label: String, @param:DrawableRes val icon: Int)
-
-val Tabs = listOf(
-    Tab("Today", R.drawable.ic_today),
-    Tab("Count", R.drawable.ic_count),
-    Tab("Forecast", R.drawable.ic_forecast),
-    Tab("Crates", R.drawable.ic_crates),
-    Tab("Partial", R.drawable.ic_partial),
-)
-
-/** The floating menu. The white bubble slides to the open tab. */
-@Composable
-fun BoxScope.FloatingMenu(selected: Int, onSelect: (Int) -> Unit) {
-    androidx.compose.foundation.layout.BoxWithConstraints(
-        Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp)
-            .fillMaxWidth().height(72.dp).shadow(16.dp, CircleShape, spotColor = Colors.Choco).clip(CircleShape)
-            .background(ChocoBrush).padding(6.dp),
-    ) {
-        val slot = maxWidth / Tabs.size
-        val place by androidx.compose.animation.core.animateDpAsState(
-            slot * selected, spring(dampingRatio = .72f, stiffness = Spring.StiffnessMediumLow), label = "bubble",
-        )
-        Box(Modifier.padding(start = place.coerceIn(0.dp, maxWidth - slot)).width(slot).fillMaxHeight().clip(CircleShape).background(Colors.Cream))
-        Row(Modifier.fillMaxWidth().fillMaxHeight()) {
-            Tabs.forEachIndexed { index, tab ->
-                val ink by animateColorAsState(if (index == selected) Colors.Ink else Colors.OnChocoSoft, label = "tab")
-                Column(
-                    Modifier.weight(1f).fillMaxHeight().clip(CircleShape)
-                        .selectable(index == selected, role = Role.Tab) { onSelect(index) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    AppIcon(tab.icon, null, tint = ink)
-                    Text(tab.label, style = Type.Small.copy(fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp)), color = ink, maxLines = 1)
-                }
-            }
-        }
-    }
 }
 
 @Composable

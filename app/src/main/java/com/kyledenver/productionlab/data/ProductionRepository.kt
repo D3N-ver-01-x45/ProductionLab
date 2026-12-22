@@ -87,11 +87,13 @@ class ProductionRepository @Inject constructor(
         }
     }
 
-    suspend fun undo(day: Long, productId: Long) = counting.withLock {
-        val last = CountingRules.lastUndoable(dao.entriesOf(day, productId).map { it.toDomain() }) ?: return@withLock
+    /** Takes back the newest tap among [products], whichever flavor it was. */
+    suspend fun undo(day: Long, products: Set<Long>) = counting.withLock {
+        val rows = dao.entriesOf(day, products)
+        val last = CountingRules.lastUndoable(rows.map { it.toDomain() }) ?: return@withLock
         dao.insertEntry(
             CountEntryEntity(
-                day = day, productId = productId, pieces = -last.pieces, isCrate = last.isCrate,
+                day = day, productId = rows.first { it.id == last.id }.productId, pieces = -last.pieces, isCrate = last.isCrate,
                 reversesId = last.id, createdAt = clock.millis(),
             ),
         )

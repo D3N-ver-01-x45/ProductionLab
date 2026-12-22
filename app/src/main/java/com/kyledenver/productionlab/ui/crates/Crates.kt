@@ -34,19 +34,19 @@ import com.kyledenver.productionlab.domain.Product
 import com.kyledenver.productionlab.domain.ProductDay
 import com.kyledenver.productionlab.domain.StationDay
 import com.kyledenver.productionlab.ui.components.AppIcon
+import com.kyledenver.productionlab.ui.components.BackTitle
+import com.kyledenver.productionlab.ui.components.ChocoCard
 import com.kyledenver.productionlab.ui.components.FieldShape
 import com.kyledenver.productionlab.ui.components.GlassCard
 import com.kyledenver.productionlab.ui.components.InputField
 import com.kyledenver.productionlab.ui.components.LightButton
 import com.kyledenver.productionlab.ui.components.Line
 import com.kyledenver.productionlab.ui.components.Page
-import com.kyledenver.productionlab.ui.components.ChocoCard
 import com.kyledenver.productionlab.ui.components.PrimaryButton
 import com.kyledenver.productionlab.ui.components.ProductPhoto
 import com.kyledenver.productionlab.ui.components.ProductRow
 import com.kyledenver.productionlab.ui.components.RollingNumber
 import com.kyledenver.productionlab.ui.components.Sheet
-import com.kyledenver.productionlab.ui.components.TitleBar
 import com.kyledenver.productionlab.ui.count.CountActions
 import com.kyledenver.productionlab.ui.grouped
 import com.kyledenver.productionlab.ui.plural
@@ -54,9 +54,9 @@ import com.kyledenver.productionlab.ui.theme.Colors
 import com.kyledenver.productionlab.ui.theme.Type
 
 @Composable
-fun CratesScreen(day: StationDay, actions: CountActions, onMenu: () -> Unit) = Page {
+fun CratesScreen(day: StationDay, actions: CountActions, onBack: () -> Unit) = Page {
     var editing by rememberSaveable { mutableStateOf<Long?>(null) }
-    TitleBar("Crates", "to go", onMenu)
+    BackTitle("Crates", "to go", onBack)
     ChocoCard {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             val stack by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.crates_stack))
