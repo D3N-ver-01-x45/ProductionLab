@@ -19,6 +19,9 @@ The release build needs `keystore.properties` and `production-lab.jks` in this f
 Keep a safe copy: Android only accepts an update signed with the same key, and without it the app must be
 uninstalled first, which deletes its data unless there is a backup file.
 
+The product photos are not in git either. Without them the app shows a drawn donut. To use your own, put
+`product_<name>.webp` files in `app/src/main/res/drawable-nodpi`.
+
 ## Rules worth knowing
 
 - Percent is rounded down, so 100% means everything is done.

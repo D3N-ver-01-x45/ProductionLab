@@ -6,3 +6,4 @@ local.properties
 keystore.properties
 *.jks
 *.keystore
+app/src/main/res/drawable-nodpi/product_*.webp
